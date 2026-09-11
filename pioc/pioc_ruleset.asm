@@ -107,3 +107,7 @@ SB_BIT_CODE_MOD   = 1 << 6
 SB_PORT_IN_EDGE   = 1 << 5
 SB_BIT_CYC_TAIL   = 1 << 4
 
+; WAITB event sources (not complete)
+;;  TODO I'm unsure about the exact bit mapping, this is a guess
+WB_PORT_I0_FALL   = 2
+WB_PORT_I0_RISE   = 3
