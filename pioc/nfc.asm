@@ -4,6 +4,12 @@
 
 
 main_init:      ;
+    movl 0xDA
+    mova SFR_DATA_EXCH
+d:
+    call delay_loop
+    inc SFR_DATA_EXCH, F
+    jmp d
 ;     First take over the IO pins and configure them as inputs ;
 ;     First set Port 1 (19) as 0, we *never* want it high
     mova2f 0
@@ -41,22 +47,22 @@ wait_for_reception:
 send_data:
 
 delay_loop:
-a:
     movl 0xFF
     mova SFR_DATA_REG0
-b:
+a:
     movl 0xFF
     mova SFR_DATA_REG1
-c:
+b:
     movl 0xFF
     mova SFR_DATA_REG2
-    decsz SFR_DATA_REG2
+c:
+    decsz SFR_DATA_REG2, f
     jmp c
 
-    decsz SFR_DATA_REG1
+    decsz SFR_DATA_REG1, f
     jmp b
 
-    decsz SFR_DATA_REG0
+    decsz SFR_DATA_REG0, f
     jmp a
 
 
