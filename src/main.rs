@@ -22,6 +22,11 @@ use hal::Peri;
 use hal::{bind_interrupts, peripherals};
 use pioc::Pioc;
 
+type MutexType = CriticalSectionRawMutex;
+use embassy_sync::blocking_mutex::raw::CriticalSectionRawMutex;
+use embassy_sync::signal::Signal;
+use embassy_sync::mutex::Mutex;
+
 bind_interrupts!(struct Irqs {
     USBFS => hal::usbfs::InterruptHandler<peripherals::USBFS>;
 });
@@ -36,8 +41,11 @@ async fn main(_spawner: Spawner) {
     let mut pioc = Pioc {
         periph: hal::pac::PIOC,
     };
-    //let mut phy = UsbPdPhy::new_async(p.USBPD, p.PC14, p.PC15, Irq);
-    let pd_fut = usbpd::pd_engine(p.USBPD, p.PC14, p.PC15, unreachable!(), unreachable!());
+
+    let voltage_request = Signal::<MutexType, u32>::new();
+    let capabilities = Mutex::<MutexType, _>::new(None);
+    //
+    let pd_fut = usbpd::pd_engine(p.USBPD, p.PC14, p.PC15, &voltage_request, &capabilities);
     delay.delay_ms(10);
     hal::println!("Hello from ch32-hal!");
     hal::println!("Hello from ch32-hal!");

@@ -116,12 +116,12 @@ impl SinkDriver for UsbpdSinkDriver<'_> {
 
 struct Device<'a> {
 
-    voltage_request: &'a Signal<MutexType, u32>,
-    capabilities: &'a Mutex<MutexType, AvailablePower>
     // One channel to send new voltage requests to the DevicePolicyManager
-    // pub voltage_request: Signal</*mutex*/u32>, // In mV
-    //
+    voltage_request: &'a Signal<MutexType, u32>,
     // One channel to contain the PSU features
+    // TODO availablepower is wrong and not useful
+    capabilities: &'a Mutex<MutexType, Option<AvailablePower>>
+
     // pub source_capabilites: Signal</*mutex*/, /*todo*/>,
 
     // TODO is this correct here? One mutex field containing the current state
@@ -134,27 +134,29 @@ impl DevicePolicyManager for Device<'_> {
             request::CurrentRequest::Highest,
             request::VoltageRequest::Safe5V,
             source_capabilities,
-        )
-        .unwrap()
+        ) .unwrap()
     }
 
     async fn get_event(&mut self, source_capabilities: &SourceCapabilities) -> Event {
         println!("DevicePolicyManager: Waiting for events...");
-        for (_, pdo) in source_capabilities.pdos().iter().enumerate() {
-            print_source_capability(pdo);
-        }
-           let volt =  self.voltage_request.wait().await;
+        // for (_, pdo) in source_capabilities.pdos().iter().enumerate() {
+            // print_source_capability(pdo);
+        // }
+        let volt =  self.voltage_request.wait().await;
 
-            Event::RequestPower(unreachable!())
-            //Timer::after_millis(1000).await;
-        // TODO return Event::RequestPower
+        // TODO this doesn't really work greatly. We'd need to check the source capabilities and determine it based on that.
+        return Event::RequestPower(request::PowerSource::new_pps(
+            request::CurrentRequest::Highest,
+            todo!(), // ElectricPotential
+            source_capabilities
+        ).unwrap())
     }
 }
 
 pub async fn pd_engine(usbpd: Peri<'static, hal::peripherals::USBPD>, pc14: Peri<'static, PC14>, pc15: Peri<'static, PC15>,
 
-    voltage_request: &Signal<MutexType, u32>,
-    capabilities: &Mutex<MutexType, AvailablePower>
+                       voltage_request: &Signal<MutexType, u32>,
+                       capabilities: &Mutex<MutexType, Option<AvailablePower>>
 
 ) {
     let mut phy = UsbPdPhy::new_async(usbpd, pc14, pc15, Irq);
