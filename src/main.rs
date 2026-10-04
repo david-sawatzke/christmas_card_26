@@ -4,8 +4,10 @@
 mod drivers;
 mod pioc;
 mod util;
+mod usbpd;
 
 use ch32_hal as hal;
+use ch32_hal::usbpd::UsbPdPhy;
 use embassy_executor::Spawner;
 use embassy_futures::join::join;
 use embassy_time::{Duration, Timer};
@@ -34,10 +36,16 @@ async fn main(_spawner: Spawner) {
     let mut pioc = Pioc {
         periph: hal::pac::PIOC,
     };
+    //let mut phy = UsbPdPhy::new_async(p.USBPD, p.PC14, p.PC15, Irq);
+    let pd_fut = usbpd::pd_engine(p.USBPD, p.PC14, p.PC15, unreachable!(), unreachable!());
+    delay.delay_ms(10);
     hal::println!("Hello from ch32-hal!");
-    pioc.configure();
+    hal::println!("Hello from ch32-hal!");
+    hal::println!("Hello from ch32-hal!");
+    hal::println!("Hello from ch32-hal!");
+    //pioc.configure();
 
-    let mut ep_buffers: [EndpointDataBuffer512; 4] = core::array::from_fn(|_| EndpointDataBuffer512::default());
+    let mut ep_buffers: [EndpointDataBuffer512; 8] = core::array::from_fn(|_| EndpointDataBuffer512::default());
     let driver = Driver::new(p.USBFS, p.PC17, p.PC16, &mut ep_buffers);
 
     let mut config = embassy_usb::Config::new(0xc0de, 0xcafe);
@@ -56,6 +64,7 @@ async fn main(_spawner: Spawner) {
     let mut bos_descriptor = [0; 256];
     let mut control_buf = [0; 64];
     let mut state = State::new();
+    let mut logger_state = State::new();
 
     let mut builder = Builder::new(
         driver,
@@ -65,22 +74,17 @@ async fn main(_spawner: Spawner) {
         &mut [],
         &mut control_buf,
     );
-
+    // Create classes on the builder.
     let mut class = CdcAcmClass::new(&mut builder, &mut state, 64);
+
+    let mut logger_class = CdcAcmClass::new(&mut builder, &mut logger_state, 64);
+    let log_fut = embassy_usb_logger::with_class!(1024, log::LevelFilter::Info, logger_class);
     let mut usb = builder.build();
 
     let usb_fut = usb.run();
-    let echo_fut = async {
-        loop {
-            class.wait_connection().await;
-            let _ = echo(&mut class).await;
-
-        }
-    };
     let read_fut = async {
         loop {
-
-        hal::println!("Read bits {:x}", pioc.periph.data_exch().read());
+        log::info!("Read bits {:x}", pioc.periph.data_exch().read());
         pin.set_high();
         Timer::after_millis(1000).await;
         pin.set_low();
@@ -88,7 +92,16 @@ async fn main(_spawner: Spawner) {
         }
 
     };
-    join(join(usb_fut, echo_fut), read_fut).await;
+    let echo_fut = async {
+        loop {
+            class.wait_connection().await;
+            log::info!("Connected");
+            let _ = echo(&mut class).await;
+            log::info!("Disconnected");
+        }
+    };
+    hal::println!("loop");
+    join(join(usb_fut, join(echo_fut, log_fut)), join(read_fut, pd_fut)).await;
 }
 
 struct Disconnected;

@@ -6,10 +6,7 @@
 main_init:      ;
     movl 0xDA
     mova SFR_DATA_EXCH
-d:
-    call delay_loop
-    inc SFR_DATA_EXCH, F
-    jmp d
+
 ;     First take over the IO pins and configure them as inputs ;
 ;     First set Port 1 (19) as 0, we *never* want it high
     mova2f 0
@@ -31,7 +28,10 @@ blink_loop:
     mova2f 0
     call delay_loop
 
+    inc SFR_DATA_EXCH, F
+
     jmp blink_loop
+
 wait_for_reception:
 ;    Per default our comparator is high. Let's wait for it to become low ⇒ indicates host transmission
     waitb WB_PORT_I0_FALL
