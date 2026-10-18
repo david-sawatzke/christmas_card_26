@@ -51,7 +51,7 @@ async fn main(_spawner: Spawner) {
     hal::println!("Hello from ch32-hal!");
     hal::println!("Hello from ch32-hal!");
     hal::println!("Hello from ch32-hal!");
-    // pioc.configure();
+    pioc.configure();
 
     let mut ep_buffers: [EndpointDataBuffer512; 8] = core::array::from_fn(|_| EndpointDataBuffer512::default());
     let driver = Driver::new(p.USBFS, p.PC17, p.PC16, &mut ep_buffers);
