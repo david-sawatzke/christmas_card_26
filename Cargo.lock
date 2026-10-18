@@ -151,7 +151,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a1007a9a3a0988901d70eaee19644f60ddcc71eff04c9f044d8f9e27efae358c"
 dependencies = [
  "cortex-m",
- "riscv 0.16.1",
+ "riscv",
  "vcell",
 ]
 
@@ -861,12 +861,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a513e167849a384b7f9b746e517604398518590a9142f4846a32e3c2a4de7b11"
 
 [[package]]
-name = "paste"
-version = "1.0.15"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "57c0d7b74b563b49d38dae00a0c37d4d6de9b432382b2892f0574ddcae73fd0a"
-
-[[package]]
 name = "pastey"
 version = "0.2.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -940,21 +934,21 @@ dependencies = [
 
 [[package]]
 name = "qingke"
-version = "0.7.0"
+version = "0.8.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3f6e6adbd788587b2f0893d36ef8dd1eb9e7f9b7a32678e9b43149df1880575a"
+checksum = "fd545170e96cc2e30a74a55d87ff5b8590e30be767a58667a739294b5abeeed3"
 dependencies = [
  "bit_field",
  "cfg-if",
  "critical-section",
- "riscv 0.15.0",
+ "riscv",
 ]
 
 [[package]]
 name = "qingke-rt"
-version = "0.7.0"
+version = "0.8.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8f3f5debfcb74752c0949a1f2700e5c98a34ae06174b6551034d99de0d12f13c"
+checksum = "6305ff7b029967b80fb002dbf3b18ce2e9e280d1d22c062aaca1efa4267c1e8a"
 dependencies = [
  "qingke",
  "qingke-rt-macros",
@@ -962,9 +956,9 @@ dependencies = [
 
 [[package]]
 name = "qingke-rt-macros"
-version = "0.7.0"
+version = "0.8.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e26f9a1d7490c8c7e75ef095511c8b146a2958f27e4e3e9d3ce2411d948f07ff"
+checksum = "53a2e9d30b28ec19a50d929bd23a641ed8f1c32fad94d7592f2d6f5deab240ca"
 dependencies = [
  "proc-macro-error",
  "proc-macro2",
@@ -1006,19 +1000,6 @@ checksum = "d6f6ff9a378485b298a5286656da665ba74413d36db0979633275d2e708145d4"
 
 [[package]]
 name = "riscv"
-version = "0.15.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b05cfa3f7b30c84536a9025150d44d26b8e1cc20ddf436448d74cd9591eefb25"
-dependencies = [
- "critical-section",
- "embedded-hal 1.0.0",
- "paste",
- "riscv-macros 0.3.0",
- "riscv-pac",
-]
-
-[[package]]
-name = "riscv"
 version = "0.16.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e42cdafa0aa3f0f956b7993cace26de5dafff7bb4f2c5b1dcb2c3723f4267a4f"
@@ -1026,19 +1007,8 @@ dependencies = [
  "critical-section",
  "embedded-hal 1.0.0",
  "pastey",
- "riscv-macros 0.4.1",
+ "riscv-macros",
  "riscv-types",
-]
-
-[[package]]
-name = "riscv-macros"
-version = "0.3.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7d323d13972c1b104aa036bc692cd08b822c8bbf23d79a27c526095856499799"
-dependencies = [
- "proc-macro2",
- "quote",
- "syn 2.0.118",
 ]
 
 [[package]]
@@ -1051,12 +1021,6 @@ dependencies = [
  "quote",
  "syn 2.0.118",
 ]
-
-[[package]]
-name = "riscv-pac"
-version = "0.2.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8188909339ccc0c68cfb5a04648313f09621e8b87dc03095454f1a11f6c5d436"
 
 [[package]]
 name = "riscv-types"

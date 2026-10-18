@@ -11,8 +11,8 @@ ch32-hal = { path = "../ch32-hal", features = [
     "rt",
     "time-driver-tim2",
 ]}
-qingke-rt = "0.7"
-qingke = "0.7"
+qingke-rt = "0.8"
+qingke = "0.8"
 
 panic-halt = "1.0"
 
