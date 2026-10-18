@@ -9,7 +9,7 @@ mod usbpd;
 use ch32_hal as hal;
 use ch32_hal::usbpd::UsbPdPhy;
 use embassy_executor::Spawner;
-use embassy_futures::join::join;
+use embassy_futures::join;
 use embassy_time::{Duration, Timer};
 use embassy_usb::class::cdc_acm::{CdcAcmClass, State};
 use embassy_usb::driver::EndpointError;
@@ -44,14 +44,14 @@ async fn main(_spawner: Spawner) {
 
     let voltage_request = Signal::<MutexType, u32>::new();
     let capabilities = Mutex::<MutexType, _>::new(None);
-    //
+
     let pd_fut = usbpd::pd_engine(p.USBPD, p.PC14, p.PC15, &voltage_request, &capabilities);
     delay.delay_ms(10);
     hal::println!("Hello from ch32-hal!");
     hal::println!("Hello from ch32-hal!");
     hal::println!("Hello from ch32-hal!");
     hal::println!("Hello from ch32-hal!");
-    //pioc.configure();
+    // pioc.configure();
 
     let mut ep_buffers: [EndpointDataBuffer512; 8] = core::array::from_fn(|_| EndpointDataBuffer512::default());
     let driver = Driver::new(p.USBFS, p.PC17, p.PC16, &mut ep_buffers);
@@ -103,13 +103,12 @@ async fn main(_spawner: Spawner) {
     let echo_fut = async {
         loop {
             class.wait_connection().await;
-            log::info!("Connected");
             let _ = echo(&mut class).await;
-            log::info!("Disconnected");
         }
     };
     hal::println!("loop");
-    join(join(usb_fut, join(echo_fut, log_fut)), join(read_fut, pd_fut)).await;
+    join::join4(usb_fut, echo_fut, log_fut, read_fut).await;
+    //join(join(usb_fut, join(echo_fut, log_fut)), /*join(*/read_fut/*, pd_fut)*/).await;
 }
 
 struct Disconnected;
