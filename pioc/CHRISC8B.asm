@@ -25,9 +25,9 @@
     waitrd              => 0x10 @ 0x00
     waitwr              => 0x14 @ 0x00
     rdcode              => 0x18 @ 0x00
-    rcode {k: u2}       => k @ 0b000110 @ 0x00
+    rcode {k: u2}       => 0x0018 | k
     wrcode              => 0x1C @ 0x00
-    exec {k: u2}        => k @ 0b000111 @ 0x00
+    exec {k: u2}        => 0x001C | k
     pushas              => 0x20 @ 0x00
     popas               => 0x24 @ 0x00
     pusha2              => 0x28 @ 0x00
@@ -89,8 +89,8 @@
     ; =========================================================================
     retl {k: u8}        => k @ 0x20
     retln {k: u8}       => k @ 0x21
-    movip {k: u9}       => k @ 0b0010001 @ k
-    movia {k: u10}      => k @ 0b001001 @ k
+    movip {k: u9}       => k[7:0] @ 0b0010001 @ k[8:8]
+    movia {k: u10}      => k[7:0] @ 0b001001 @ k[9:8]
     mova1f {k: u8}      => k @ 0x23
     mova2f {k: u8}      => k @ 0x25
     mova2p {k: u8}      => k @ 0x26
