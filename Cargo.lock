@@ -146,9 +146,9 @@ dependencies = [
 
 [[package]]
 name = "ch32-metapac"
-version = "0.1.1"
+version = "0.1.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a1007a9a3a0988901d70eaee19644f60ddcc71eff04c9f044d8f9e27efae358c"
+checksum = "b7dc7dd8cf8ab9b6ab9dda79f7d2b3f974acee4111634792ca713c45f801699d"
 dependencies = [
  "cortex-m",
  "riscv",
@@ -1314,10 +1314,10 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e6e4313cd5fcd3dad5cafa179702e2b244f760991f45397d14d4ebf38247da75"
 
 [[package]]
-name = "uom"
-version = "0.36.0"
+name = "uom-ng"
+version = "0.39.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ffd36e5350a65d112584053ee91843955826bf9e56ec0d1351214e01f6d7cd9c"
+checksum = "89827adcb6aecdf6f0aac496a3fbe938e59d1bf3477156c5652524e93bbcac3e"
 dependencies = [
  "num-rational",
  "num-traits",
@@ -1370,16 +1370,16 @@ dependencies = [
 
 [[package]]
 name = "usbpd"
-version = "2.0.0"
+version = "3.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "817683ac3151c898c301cee052b44806909e471be5a3e6b763a940edab892ed5"
+checksum = "ab76b9a432fcae45dae197be21f9b22b16a7eae224c05e667415ff7d92e47620"
 dependencies = [
  "byteorder",
  "embassy-futures",
  "heapless 0.9.3",
  "proc-bitfield",
  "thiserror",
- "uom",
+ "uom-ng",
  "usbpd-traits",
 ]
 
