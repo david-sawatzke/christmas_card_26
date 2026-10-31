@@ -9,9 +9,7 @@ use embassy_executor::Spawner;
 use embassy_time::Timer;
 use usbpd::protocol_layer::message::data::request::{self, CurrentRequest, VoltageRequest};
 use usbpd::protocol_layer::message::data::source_capabilities::SourceCapabilities;
-use usbpd::sink::device_policy_manager::{
-    DevicePolicyManager, DrpDevicePolicyManager, EprDevicePolicyManager, Event, SinkDpm,
-};
+use usbpd::sink::device_policy_manager::{DevicePolicyManager, Event};
 use usbpd::sink::policy_engine::Sink;
 use usbpd::timers::Timer as SinkTimer;
 use usbpd_traits::Driver as SinkDriver;
@@ -129,12 +127,6 @@ struct Device<'a> {
     // TODO is this correct here? One mutex field containing the current state
 
 }
-impl SinkDpm for Device<'_> {}
-
-// For now this device does not have EPR or DRP capabilities, so the trait
-// implementations for both remain empty (default)
-impl EprDevicePolicyManager for Device<'_> {}
-impl DrpDevicePolicyManager for Device<'_> {}
 
 impl DevicePolicyManager for Device<'_> {
     async fn request(&mut self, source_capabilities: &SourceCapabilities) -> request::PowerSource {
