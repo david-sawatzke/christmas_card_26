@@ -106,9 +106,8 @@ async fn main(_spawner: Spawner) {
             let _ = echo(&mut class).await;
         }
     };
-    hal::println!("loop");
-    join::join4(usb_fut, echo_fut, log_fut, read_fut).await;
-    //join(join(usb_fut, join(echo_fut, log_fut)), /*join(*/read_fut/*, pd_fut)*/).await;
+    
+    join::join5(usb_fut, echo_fut, log_fut, read_fut, pd_fut).await;
 }
 
 struct Disconnected;
@@ -134,6 +133,7 @@ async fn echo<'d, T: Instance + 'd, const NR_EP: usize, const SIZE: usize>(
 
 #[panic_handler]
 fn panic(_info: &core::panic::PanicInfo) -> ! {
-    println!("panic: {:?}", _info);
+    // ~10 kB
+    // println!("panic: {}", _info);
     loop {}
 }
