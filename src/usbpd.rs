@@ -1,11 +1,14 @@
 use ch32_hal as hal;
+use ch32_hal::Peri;
+use ch32_hal::pac::USBPD;
+use ch32_hal::peripherals::{PC14, PC15};
 use ch32_hal::println;
 use ch32_hal::usbpd::{Error as UsbpdError, InterruptHandler, Sop, UsbPdPhy};
 use ch32_hal::{bind_interrupts, peripherals};
-use ch32_hal::Peri;
-use ch32_hal::peripherals::{PC14, PC15};
-use ch32_hal::pac::USBPD;
 use embassy_executor::Spawner;
+use embassy_sync::blocking_mutex::raw::CriticalSectionRawMutex;
+use embassy_sync::mutex::Mutex;
+use embassy_sync::signal::Signal;
 use embassy_time::Timer;
 use usbpd::protocol_layer::message::data::request::{self, CurrentRequest, VoltageRequest};
 use usbpd::protocol_layer::message::data::source_capabilities::SourceCapabilities;
@@ -13,9 +16,6 @@ use usbpd::sink::device_policy_manager::{DevicePolicyManager, Event};
 use usbpd::sink::policy_engine::Sink;
 use usbpd::timers::Timer as SinkTimer;
 use usbpd_traits::Driver as SinkDriver;
-use embassy_sync::blocking_mutex::raw::CriticalSectionRawMutex;
-use embassy_sync::signal::Signal;
-use embassy_sync::mutex::Mutex;
 
 type MutexType = CriticalSectionRawMutex;
 
@@ -29,21 +29,23 @@ pub struct AvailablePower {
     pub power: u32, // In mV
 }
 
-fn print_source_capability(pdo: &usbpd::protocol_layer::message::data::source_capabilities::PowerDataObject) {
+fn print_source_capability(
+    pdo: &usbpd::protocol_layer::message::data::source_capabilities::PowerDataObject,
+) {
     match pdo {
         usbpd::protocol_layer::message::data::source_capabilities::PowerDataObject::FixedSupply(fixed) => {
             println!(
                 "PDO: Fixed - {} mV, {} mA",
-                fixed.voltage().value,
-                fixed.max_current().value
+                fixed.voltage().get_mv(),
+                fixed.max_current().get_ma()
             );
         }
         usbpd::protocol_layer::message::data::source_capabilities::PowerDataObject::VariableSupply(variable) => {
             println!(
                 "PDO: Variable - {}-{} mV, {} mA",
-                variable.min_voltage().value,
-                variable.max_voltage().value,
-                variable.max_current().value
+                variable.min_voltage().get_mv(),
+                variable.max_voltage().get_mv(),
+                variable.max_current().get_ma()
             );
         }
         usbpd::protocol_layer::message::data::source_capabilities::PowerDataObject::Augmented(augmented) => {
@@ -51,9 +53,9 @@ fn print_source_capability(pdo: &usbpd::protocol_layer::message::data::source_ca
                 usbpd::protocol_layer::message::data::source_capabilities::Augmented::Spr(pps) => {
                     println!(
                         "PDO: PPS - {}-{} mV, {} mA",
-                        pps.min_voltage().value,
-                        pps.max_voltage().value,
-                        pps.max_current().value
+                        pps.min_voltage().get_mv(),
+                        pps.max_voltage().get_mv(),
+                        pps.max_current().get_ma()
                     );
                 }
                 _ => println!("PDO: Augmented - Other"),
@@ -113,19 +115,14 @@ impl SinkDriver for UsbpdSinkDriver<'_> {
     }
 }
 
-
 struct Device<'a> {
-
     // One channel to send new voltage requests to the DevicePolicyManager
     voltage_request: &'a Signal<MutexType, u32>,
     // One channel to contain the PSU features
     // TODO availablepower is wrong and not useful
-    capabilities: &'a Mutex<MutexType, Option<AvailablePower>>
+    capabilities: &'a Mutex<MutexType, Option<AvailablePower>>, // pub source_capabilites: Signal</*mutex*/, /*todo*/>,
 
-    // pub source_capabilites: Signal</*mutex*/, /*todo*/>,
-
-    // TODO is this correct here? One mutex field containing the current state
-
+                                                                // TODO is this correct here? One mutex field containing the current state
 }
 
 impl DevicePolicyManager for Device<'_> {
@@ -134,35 +131,44 @@ impl DevicePolicyManager for Device<'_> {
             request::CurrentRequest::Highest,
             request::VoltageRequest::Safe5V,
             source_capabilities,
-        ) .unwrap()
+        )
+        .unwrap()
     }
 
     async fn get_event(&mut self, source_capabilities: &SourceCapabilities) -> Event {
         println!("DevicePolicyManager: Waiting for events...");
         // for (_, pdo) in source_capabilities.pdos().iter().enumerate() {
-            // print_source_capability(pdo);
+        // print_source_capability(pdo);
         // }
-        let volt =  self.voltage_request.wait().await;
+        let volt = self.voltage_request.wait().await;
 
         // TODO this doesn't really work greatly. We'd need to check the source capabilities and determine it based on that.
-        return Event::RequestPower(request::PowerSource::new_pps(
-            request::CurrentRequest::Highest,
-            todo!(), // ElectricPotential
-            source_capabilities
-        ).unwrap())
+        return Event::RequestPower(
+            request::PowerSource::new_pps(
+                request::CurrentRequest::Highest,
+                todo!(), // ElectricPotential
+                source_capabilities,
+            )
+            .unwrap(),
+        );
     }
 }
 
-pub async fn pd_engine(usbpd: Peri<'static, hal::peripherals::USBPD>, pc14: Peri<'static, PC14>, pc15: Peri<'static, PC15>,
+pub async fn pd_engine(
+    usbpd: Peri<'static, hal::peripherals::USBPD>,
+    pc14: Peri<'static, PC14>,
+    pc15: Peri<'static, PC15>,
 
-                       voltage_request: &Signal<MutexType, u32>,
-                       capabilities: &Mutex<MutexType, Option<AvailablePower>>
-
+    voltage_request: &Signal<MutexType, u32>,
+    capabilities: &Mutex<MutexType, Option<AvailablePower>>,
 ) {
     let mut phy = UsbPdPhy::new_async(usbpd, pc14, pc15, Irq);
     phy.detect_cc().unwrap();
 
-    let device = Device {voltage_request, capabilities};
+    let device = Device {
+        voltage_request,
+        capabilities,
+    };
     let driver = UsbpdSinkDriver::new(phy);
     let mut sink: Sink<_, EmbassySinkTimer, _> = Sink::new(driver, device);
     println!("Starting USB-PD sink policy engine...");
