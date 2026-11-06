@@ -1,7 +1,7 @@
 MEMORY
 {
-    CODE   (rx)  : ORIGIN = 0x00000000, LENGTH =   48K /* USR boot alias */
-    USR    (rwx) : ORIGIN = 0x08000000, LENGTH =   48K
+    CODE   (rx)  : ORIGIN = 0x00000000, LENGTH =   62K /* USR boot alias */
+    USR    (rwx) : ORIGIN = 0x08000000, LENGTH =   62K
     SYS    (rwx) : ORIGIN = 0x1FFF0000, LENGTH =  3328
     VND    (r)   : ORIGIN = 0x1FFFF700, LENGTH =   256
     OPT    (rw)  : ORIGIN = 0x1FFFF800, LENGTH =   256

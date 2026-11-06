@@ -5,7 +5,7 @@ edition = "2024"
 
 [dependencies]
 ch32-hal = { path = "../ch32-hal", features = [
-    "ch32x035f7p6",
+    "ch32x035g8u6",
     "memory-x",
     "embassy",
     "rt",
@@ -37,5 +37,7 @@ log = "0.4.34"
 
 [profile.release]
 strip = false   # symbols are not flashed to the microcontroller, so don't strip them.
-lto = true
-opt-level = "z" # Optimize for size.
+lto = "fat"
+opt-level = "s" # Be careful before using z, due to the higher inlining limits it can ironicaly generate more code
+codegen-units = 1
+panic="abort"
