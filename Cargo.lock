@@ -160,6 +160,7 @@ name = "christmas_card_26"
 version = "0.1.0"
 dependencies = [
  "ch32-hal",
+ "critical-section",
  "display-interface-spi",
  "embassy-executor",
  "embassy-futures",

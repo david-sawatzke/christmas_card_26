@@ -15,6 +15,7 @@ use usbpd::protocol_layer::message::data::source_capabilities::SourceCapabilitie
 use usbpd::sink::device_policy_manager::{DevicePolicyManager, Event};
 use usbpd::sink::policy_engine::Sink;
 use usbpd::timers::Timer as SinkTimer;
+use usbpd::units::ElectricPotential;
 use usbpd_traits::Driver as SinkDriver;
 
 type MutexType = CriticalSectionRawMutex;
@@ -141,16 +142,30 @@ impl DevicePolicyManager for Device<'_> {
         // print_source_capability(pdo);
         // }
         let volt = self.voltage_request.wait().await;
+        let potential = ElectricPotential::new_mv(volt);
 
-        // TODO this doesn't really work greatly. We'd need to check the source capabilities and determine it based on that.
-        return Event::RequestPower(
-            request::PowerSource::new_pps(
-                request::CurrentRequest::Highest,
-                todo!(), // ElectricPotential
-                source_capabilities,
-            )
-            .unwrap(),
-        );
+        let power_request =
+            if request::PowerSource::find_augmented_pdo(source_capabilities, potential).is_some() {
+                request::PowerSource::new_pps(
+                    request::CurrentRequest::Highest,
+                    potential,
+                    source_capabilities,
+                )
+            } else {
+                request::PowerSource::new_fixed(
+                    request::CurrentRequest::Highest,
+                    request::VoltageRequest::Specific(potential),
+                    source_capabilities,
+                )
+            };
+
+        match power_request {
+            Ok(power_source) => Event::RequestPower(power_source),
+            Err(e) => {
+                // TODO what do we do here?
+                Event::None
+            }
+        }
     }
 }
 
@@ -163,7 +178,10 @@ pub async fn pd_engine(
     capabilities: &Mutex<MutexType, Option<AvailablePower>>,
 ) {
     let mut phy = UsbPdPhy::new_async(usbpd, pc14, pc15, Irq);
-    phy.detect_cc().unwrap();
+    if phy.detect_cc().is_err() {
+        // Note that we're running on 5V somewhere
+        return;
+    }
 
     let device = Device {
         voltage_request,

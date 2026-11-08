@@ -13,6 +13,7 @@ ch32-hal = { path = "../ch32-hal", features = [
 ]}
 qingke-rt = "0.8"
 qingke = "0.8"
+critical-section = "1.2"
 
 panic-halt = "1.0"
 

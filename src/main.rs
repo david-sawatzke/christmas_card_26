@@ -2,58 +2,79 @@
 #![no_main]
 
 mod drivers;
+mod nfc;
 mod pioc;
-mod util;
 mod usbpd;
+mod util;
 
 use ch32_hal as hal;
 use ch32_hal::usbpd::UsbPdPhy;
 use embassy_executor::Spawner;
 use embassy_futures::join;
-use embassy_time::{Duration, Timer};
+use embassy_futures::select::{Either, select};
+use embassy_time::{Duration, Ticker};
+use embassy_usb::Builder;
 use embassy_usb::class::cdc_acm::{CdcAcmClass, State};
 use embassy_usb::driver::EndpointError;
-use embassy_usb::Builder;
+use hal::Peri;
 use hal::gpio::{AnyPin, Level, Output, Pin};
+use hal::interrupt::InterruptExt;
 use hal::println;
 use hal::usb::EndpointDataBuffer512;
 use hal::usbfs::{Driver, Instance};
-use hal::Peri;
 use hal::{bind_interrupts, peripherals};
 use pioc::Pioc;
 
 type MutexType = CriticalSectionRawMutex;
 use embassy_sync::blocking_mutex::raw::CriticalSectionRawMutex;
-use embassy_sync::signal::Signal;
 use embassy_sync::mutex::Mutex;
+use embassy_sync::signal::Signal;
 
 bind_interrupts!(struct Irqs {
     USBFS => hal::usbfs::InterruptHandler<peripherals::USBFS>;
 });
 
+#[qingke_rt::interrupt]
+fn PIOC() {
+    nfc::handle_pioc_interrupt();
+}
+
 #[embassy_executor::main(entry = "qingke_rt::entry")]
 async fn main(_spawner: Spawner) {
-    hal::debug::SDIPrint::enable();
+    // TODO add a flag to enable/disable pioc vs debug prints and vice versa
+    // TODO only configure the pioc after e.g. 2-3 seconds?
+    // hal::debug::SDIPrint::enable();
 
-    let p = hal::init(Default::default());
+    let mut cfg = hal::Config::default();
+    cfg.rcc = hal::rcc::Config::SYSCLK_FREQ_48MHZ_HSI;
+    let p = hal::init(cfg);
     let mut delay = hal::delay::Delay;
     let mut pin = Output::new(p.PB12, Level::Low, Default::default());
-    let mut pioc = Pioc {
-        periph: hal::pac::PIOC,
-    };
+    let mut pioc = Pioc::new(hal::pac::PIOC);
+    let mut nfc_tag = nfc::NfcTag::new(&mut pioc);
+
+    // Disable SWIO to supportr NFC
+    hal::pac::AFIO.pcfr1().modify(|w| w.set_sw_cfg(0b100));
 
     let voltage_request = Signal::<MutexType, u32>::new();
-    let capabilities = Mutex::<MutexType, _>::new(None);
+    //let capabilities = Mutex::<MutexType, _>::new(None);
 
-    let pd_fut = usbpd::pd_engine(p.USBPD, p.PC14, p.PC15, &voltage_request, &capabilities);
+    //let pd_fut = usbpd::pd_engine(p.USBPD, p.PC14, p.PC15, &voltage_request, &capabilities);
     delay.delay_ms(10);
-    hal::println!("Hello from ch32-hal!");
-    hal::println!("Hello from ch32-hal!");
-    hal::println!("Hello from ch32-hal!");
-    hal::println!("Hello from ch32-hal!");
-    pioc.configure();
+    //hal::println!("Hello from ch32-hal!");
 
-    let mut ep_buffers: [EndpointDataBuffer512; 8] = core::array::from_fn(|_| EndpointDataBuffer512::default());
+    // Initialize NFC Type 2 Tag emulation via PIOC with target URL
+    let nfc_init_ok = nfc_tag
+        .init(None, nfc::NdefRecord::Uri("https://fs-ei.de/de/xmas_card/"))
+        .is_ok();
+    if nfc_init_ok {
+        unsafe {
+            hal::interrupt::PIOC.enable();
+        }
+    }
+
+    let mut ep_buffers: [EndpointDataBuffer512; 8] =
+        core::array::from_fn(|_| EndpointDataBuffer512::default());
     let driver = Driver::new(p.USBFS, p.PC17, p.PC16, &mut ep_buffers);
 
     let mut config = embassy_usb::Config::new(0xc0de, 0xcafe);
@@ -90,15 +111,39 @@ async fn main(_spawner: Spawner) {
     let mut usb = builder.build();
 
     let usb_fut = usb.run();
-    let read_fut = async {
-        loop {
-        log::info!("Read bits {:x}", pioc.periph.data_exch().read());
-        pin.set_high();
-        Timer::after_millis(1000).await;
-        pin.set_low();
-        Timer::after_millis(1000).await;
+    let nfc_fut = async {
+        if !nfc_init_ok {
+            log::error!("NFC tag init failed: NDEF payload exceeds storage");
         }
-
+        let mut ticker = Ticker::every(Duration::from_millis(500));
+        let mut half_secs: u32 = 0;
+        loop {
+            match select(nfc::NFC_WRITE_EVENTS.receive(), ticker.next()).await {
+                Either::First(nfc::NfcEvent::BlockWritten { block, data }) => {
+                    log::info!("NFC Block {} written: {:02x?}", block, data);
+                }
+                Either::Second(()) => {
+                    pin.toggle();
+                    if half_secs % 2 == 0 {
+                        let s = pioc.read_stats();
+                        log::info!(
+                            "PIOC boot={} done={} tx={} cmd=0x{:02x} cfg=0x{:02x} fll={}/{} bp=436+{}.{:03} W={}",
+                            s.boot_cnt,
+                            s.rx_done_cnt,
+                            s.tx_cnt,
+                            s.last_cmd,
+                            s.sys_cfg,
+                            u8::from(s.fll_coarse_locked),
+                            u8::from(s.fll_fine_locked),
+                            s.bit_int,
+                            s.bit_period_milli(),
+                            s.pause_w
+                        );
+                    }
+                    half_secs = half_secs.wrapping_add(1);
+                }
+            }
+        }
     };
     let echo_fut = async {
         loop {
@@ -106,8 +151,8 @@ async fn main(_spawner: Spawner) {
             let _ = echo(&mut class).await;
         }
     };
-    
-    join::join5(usb_fut, echo_fut, log_fut, read_fut, pd_fut).await;
+
+    join::join4(usb_fut, echo_fut, log_fut, nfc_fut).await;
 }
 
 struct Disconnected;
@@ -135,5 +180,6 @@ async fn echo<'d, T: Instance + 'd, const NR_EP: usize, const SIZE: usize>(
 fn panic(_info: &core::panic::PanicInfo) -> ! {
     // ~10 kB
     // println!("panic: {}", _info);
+    // TODO disable pioc & it's io mapping to enable debugger access again
     loop {}
 }
