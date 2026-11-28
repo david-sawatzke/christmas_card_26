@@ -145,6 +145,7 @@ async fn main(_spawner: Spawner) {
             }
         }
     };
+
     let echo_fut = async {
         loop {
             class.wait_connection().await;
@@ -152,7 +153,50 @@ async fn main(_spawner: Spawner) {
         }
     };
 
-    join::join4(usb_fut, echo_fut, log_fut, nfc_fut).await;
+    // Enable MOSFET
+    let _psu_en = Output::new(p.PA4, Level::High, Default::default());
+
+    // OpAmp & ADC
+    // Unlock CMP registers
+    hal::pac::OPA.opa_key().write(|w| w.set_opa_key(0x45670123));
+    hal::pac::OPA.opa_key().write(|w| w.set_opa_key(0xCDEF89AB));
+
+    // Set PA7 as analog input, recommended for OpAmp input
+    use hal::adc::AdcChannel;
+    let _pa7 = AdcChannel::<hal::peripherals::ADC1>::degrade_adc(p.PA7);
+
+    // Configure OPA2
+    hal::pac::OPA.ctlr1().write(|w| {
+        w.set_en2(true);
+        w.set_mode2(true); // PA2 output
+        w.set_psel2(0); // PA7 input
+        w.set_fb_en2(true); // Enable internal feedback resistor
+        w.set_nsel2(0b101); // With 16x amplification
+        w.set_opa_lock(true); // And lock it again
+    });
+    // Divide clock by 8, as max clock is 8 MHz ⇒ 48 / 8  = 6
+    let adc_config = hal::adc::Config {
+        clkdiv: 0b111,
+        channel_count: 1,
+    };
+    let mut adc = hal::adc::Adc::new(p.ADC1, adc_config);
+    let mut adc_pin = p.PA2;
+    let adc_fut = async {
+        let mut ticker = Ticker::every(Duration::from_millis(500));
+        loop {
+            ticker.next().await;
+            let val = adc.convert(&mut adc_pin, hal::adc::SampleTime::CYCLES11);
+            // 12-bit , 16x gain, 0.030 Ω:
+            //   U = val / 4095 * 3.3V
+            //   I = U / (16 * 0.03 Ω) = val * 6875 / 4095 = val * 1.679 mA
+            // OpAmp contains an offset of ≈27 units
+            let current_ma = (val as u32 * 168) / 100 + 27;
+            log::info!("ADC val: {} {}mA", val, current_ma);
+        }
+    };
+
+    //
+    join::join5(usb_fut, echo_fut, log_fut, nfc_fut, adc_fut).await;
 }
 
 struct Disconnected;
