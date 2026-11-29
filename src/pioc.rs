@@ -199,28 +199,28 @@ impl Pioc {
     /// - Assigns IO1 (PC19) pin control to the PIOC (`IO_EN1 = 1`) for load modulation
     pub fn start_pioc(&self) {
         self.periph.sys_cfg().modify(|w| {
-            w.set_reset(false);
-            w.set_clk_gate(true);
-            w.set_io_en0(true); // PIOC samples comparator on IO0 (PC18)
-            w.set_io_en1(true); // PIOC drives load modulation on IO1 (PC19)
+            w.set_mst_reset(false);
+            w.set_mst_clk_gate(true);
+            w.set_mst_io_en0(true); // PIOC samples comparator on IO0 (PC18)
+            w.set_mst_io_en1(true); // PIOC drives load modulation on IO1 (PC19)
         });
     }
 
     /// Pause the PIOC core clock (safely access shared SRAM from the host).
     pub fn pause(&self) {
-        self.periph.sys_cfg().modify(|w| w.set_clk_gate(false));
+        self.periph.sys_cfg().modify(|w| w.set_mst_clk_gate(false));
     }
 
     /// Resume the PIOC core clock.
     pub fn resume(&self) {
-        self.periph.sys_cfg().modify(|w| w.set_clk_gate(true));
+        self.periph.sys_cfg().modify(|w| w.set_mst_clk_gate(true));
     }
 
     /// Pause the PIOC core clock inside a critical section, run `f`, and restore the clock state.
     /// Prevents the PIOC ISR from preempting a host SRAM access and resuming the clock early.
     pub fn with_paused<R>(&self, f: impl FnOnce() -> R) -> R {
         critical_section::with(|_| {
-            let was_running = self.periph.sys_cfg().read().clk_gate();
+            let was_running = self.periph.sys_cfg().read().mst_clk_gate();
             if was_running {
                 self.pause();
             }
@@ -235,8 +235,8 @@ impl Pioc {
     /// Assert hardware reset on the PIOC core.
     pub fn reset(&self) {
         self.periph.sys_cfg().modify(|w| {
-            w.set_reset(true);
-            w.set_clk_gate(false);
+            w.set_mst_reset(true);
+            w.set_mst_clk_gate(false);
         });
     }
 

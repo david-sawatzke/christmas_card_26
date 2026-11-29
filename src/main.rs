@@ -14,7 +14,7 @@ use embassy_futures::join;
 use embassy_futures::select::{Either, select};
 use embassy_time::{Duration, Ticker};
 use embassy_usb::Builder;
-use embassy_usb::class::cdc_acm::{CdcAcmClass, State};
+use embassy_usb::class::cdc_acm::device::{CdcAcmClass, Config as CdcAcmConfig, State};
 use embassy_usb::driver::EndpointError;
 use hal::Peri;
 use hal::gpio::{AnyPin, Level, Output, Pin};
@@ -53,14 +53,13 @@ async fn main(_spawner: Spawner) {
     let mut pioc = Pioc::new(hal::pac::PIOC);
     let mut nfc_tag = nfc::NfcTag::new(&mut pioc);
 
-    // Disable SWIO to supportr NFC
-    hal::pac::AFIO.pcfr1().modify(|w| w.set_sw_cfg(0b100));
-
     let voltage_request = Signal::<MutexType, u32>::new();
     //let capabilities = Mutex::<MutexType, _>::new(None);
 
     //let pd_fut = usbpd::pd_engine(p.USBPD, p.PC14, p.PC15, &voltage_request, &capabilities);
-    delay.delay_ms(10);
+    delay.delay_ms(1000);
+    // Disable SWIO to support NFC
+    hal::debug::release_swd_pins();
     //hal::println!("Hello from ch32-hal!");
 
     // Initialize NFC Type 2 Tag emulation via PIOC with target URL
@@ -104,9 +103,9 @@ async fn main(_spawner: Spawner) {
         &mut control_buf,
     );
     // Create classes on the builder.
-    let mut class = CdcAcmClass::new(&mut builder, &mut state, 64);
+    let mut class = CdcAcmClass::new(&mut builder, &mut state, CdcAcmConfig::new());
 
-    let mut logger_class = CdcAcmClass::new(&mut builder, &mut logger_state, 64);
+    let mut logger_class = CdcAcmClass::new(&mut builder, &mut logger_state, CdcAcmConfig::new());
     let log_fut = embassy_usb_logger::with_class!(1024, log::LevelFilter::Info, logger_class);
     let mut usb = builder.build();
 
