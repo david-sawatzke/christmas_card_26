@@ -20,7 +20,7 @@ use hal::Peri;
 use hal::gpio::{AnyPin, Level, Output, Pin};
 use hal::interrupt::InterruptExt;
 use hal::println;
-use hal::usb::EndpointDataBuffer512;
+use hal::usb::EndpointDataBuffer64;
 use hal::usbfs::{Driver, Instance};
 use hal::{bind_interrupts, peripherals};
 use pioc::Pioc;
@@ -72,8 +72,8 @@ async fn main(_spawner: Spawner) {
         }
     }
 
-    let mut ep_buffers: [EndpointDataBuffer512; 8] =
-        core::array::from_fn(|_| EndpointDataBuffer512::default());
+    let mut ep_buffers: [EndpointDataBuffer64; 8] =
+        core::array::from_fn(|_| EndpointDataBuffer64::default());
     let driver = Driver::new(p.USBFS, p.PC17, p.PC16, &mut ep_buffers);
 
     let mut config = embassy_usb::Config::new(0xc0de, 0xcafe);
