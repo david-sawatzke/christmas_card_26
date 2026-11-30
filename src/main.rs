@@ -153,7 +153,7 @@ async fn main(_spawner: Spawner) {
     };
 
     // Enable MOSFET
-    let _psu_en = Output::new(p.PA4, Level::High, Default::default());
+    let mut psu_en = Output::new(p.PA4, Level::Low, Default::default());
 
     // OpAmp & ADC
     // Unlock CMP registers
@@ -180,6 +180,15 @@ async fn main(_spawner: Spawner) {
     };
     let mut adc = hal::adc::Adc::new(p.ADC1, adc_config);
     let mut adc_pin = p.PA2;
+
+    // Read the idle value to determine our initial offset
+
+    delay.delay_ms(1000);
+    let start_val = adc
+        .convert(&mut adc_pin, hal::adc::SampleTime::CYCLES11)
+        .saturating_sub(5);
+
+    psu_en.set_high();
     let adc_fut = async {
         let mut ticker = Ticker::every(Duration::from_millis(500));
         loop {
@@ -189,8 +198,8 @@ async fn main(_spawner: Spawner) {
             //   U = val / 4095 * 3.3V
             //   I = U / (16 * 0.03 Ω) = val * 6875 / 4095 = val * 1.679 mA
             // OpAmp contains an offset of ≈27 units
-            let current_ma = (val as u32 * 168) / 100 + 27;
-            log::info!("ADC val: {} {}mA", val, current_ma);
+            let current_ma = ((val - start_val) as u32 * 168) / 100;
+            log::info!("ADC val: {} {} {}mA", start_val, val, current_ma);
         }
     };
 
