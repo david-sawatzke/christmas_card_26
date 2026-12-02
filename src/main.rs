@@ -2,6 +2,7 @@
 #![no_main]
 
 mod drivers;
+mod logging;
 mod nfc;
 mod pioc;
 mod usbpd;
@@ -40,15 +41,18 @@ fn PIOC() {
 }
 
 #[embassy_executor::main(entry = "qingke_rt::entry")]
-async fn main(_spawner: Spawner) {
-    // TODO add a flag to enable/disable pioc vs debug prints and vice versa
-    // TODO only configure the pioc after e.g. 2-3 seconds?
-    // hal::debug::SDIPrint::enable();
-
+async fn main(spawner: Spawner) {
     let mut cfg = hal::Config::default();
     cfg.rcc = hal::rcc::Config::SYSCLK_FREQ_48MHZ_HSI;
     let p = hal::init(cfg);
     let mut delay = hal::delay::Delay;
+
+    // Debug logging backend — uncomment at most one (or comment all out to disable):
+    logging::init_usart(p.USART1, p.PB10, log::LevelFilter::Info);
+    // logging::init_sdi(log::LevelFilter::Info); // Note: not compatible with NFC
+    // logging::init_usb(spawner, p.USBFS, p.PC17, p.PC16, log::LevelFilter::Info);
+    let _ = &spawner;
+
     let mut pin = Output::new(p.PB12, Level::Low, Default::default());
     let mut pioc = Pioc::new(hal::pac::PIOC);
     let mut nfc_tag = nfc::NfcTag::new(&mut pioc);

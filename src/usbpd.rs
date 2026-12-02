@@ -35,14 +35,14 @@ fn print_source_capability(
 ) {
     match pdo {
         usbpd::protocol_layer::message::data::source_capabilities::PowerDataObject::FixedSupply(fixed) => {
-            println!(
+            log::info!(
                 "PDO: Fixed - {} mV, {} mA",
                 fixed.voltage().get_mv(),
                 fixed.max_current().get_ma()
             );
         }
         usbpd::protocol_layer::message::data::source_capabilities::PowerDataObject::VariableSupply(variable) => {
-            println!(
+            log::info!(
                 "PDO: Variable - {}-{} mV, {} mA",
                 variable.min_voltage().get_mv(),
                 variable.max_voltage().get_mv(),
@@ -52,17 +52,21 @@ fn print_source_capability(
         usbpd::protocol_layer::message::data::source_capabilities::PowerDataObject::Augmented(augmented) => {
             match augmented {
                 usbpd::protocol_layer::message::data::source_capabilities::Augmented::Spr(pps) => {
-                    println!(
+                    log::info!(
                         "PDO: PPS - {}-{} mV, {} mA",
                         pps.min_voltage().get_mv(),
                         pps.max_voltage().get_mv(),
                         pps.max_current().get_ma()
                     );
                 }
-                _ => println!("PDO: Augmented - Other"),
+                _ => {
+                    log::info!("PDO: Augmented - Other");
+                }
             }
         }
-        _ => println!("PDO: Other"),
+        _ => {
+            log::info!("PDO: Other");
+        }
     }
 }
 
