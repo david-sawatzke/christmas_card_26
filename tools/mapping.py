@@ -9,6 +9,7 @@ lqfp48_pins = {f'A{i}' for i in range(24)} \
     .union({'C18', 'C19'})
 lqfp48_rst = 'A21'
 # QFN28; USB and CC already excluded
+# IMPORTANT! Do `%s/'B1'/'B5'/g` before using this, because those pins are bonded together
 qfn28_pins = {f'A{i}' for i in range(8)} \
     .union({f'B{i}' for i in range(3, 13)}) \
     .union({'B0', 'B1', 'C0', 'C3', 'C18', 'C19'})
@@ -314,7 +315,7 @@ if __name__ == '__main__':
                      # partial(leds_gen, 10, ((tim1, 2), (tim2, 1))),
                      isense_gen,
                      partial(adc_gen, 1),
-                     # lambda s, r: (r for r, _ in io_touch_gen(4, s, r)),
-                     partial(tx_gen, partial(io_touch_gen, 4)),
+                     lambda s, r: (r for r, _ in io_touch_gen(4, s, r)),
+                     # partial(tx_gen, partial(io_touch_gen, 4)),
                      partial(nfc_gen, True),
                      print_gen)
