@@ -17867,7 +17867,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:PinHeader_1x07_P2.54mm_Vertical_no_silks"
+		(property "Footprint" "PCM_SparkFun-Connector:1x07_P2.54mm_Locking"
 			(at 259.08 147.32 0)
 			(hide yes)
 			(show_name no)
