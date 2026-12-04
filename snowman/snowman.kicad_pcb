@@ -31518,7 +31518,7 @@
 	(footprint "bell:text"
 		(layer "B.Cu")
 		(uuid "68fb2f8b-e4a2-4cb7-b0b3-cac2b605c1dc")
-		(at 200 86.471786 180)
+		(at 199.975 87.871786 180)
 		(property "Reference" "G***"
 			(at 0 0 0)
 			(layer "B.SilkS")
