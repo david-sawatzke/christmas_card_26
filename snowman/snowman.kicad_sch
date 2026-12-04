@@ -9461,26 +9461,6 @@
 			(embedded_fonts no)
 		)
 	)
-	(text_box "TODO:\n- change MCU symbol & footprint\n- connect up matrix to timers\n- connect up buttons (ideas for forms in layout?)\n- connect up ws2812\n- debug headers?\n- more leds"
-		(exclude_from_sim no)
-		(at 0 -19.05 0)
-		(size 82.55 19.05)
-		(margins 0.9525 0.9525 0.9525 0.9525)
-		(stroke
-			(width 0)
-			(type solid)
-		)
-		(fill
-			(type none)
-		)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left top)
-		)
-		(uuid "552479ef-f593-49e7-8830-bf655d5a1916")
-	)
 	(text_box "Make sure those CAPS can handle 48V"
 		(exclude_from_sim no)
 		(at 88.9 18.8023 0)
