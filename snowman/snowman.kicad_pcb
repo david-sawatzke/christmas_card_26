@@ -13891,6 +13891,19 @@
 				)
 			)
 		)
+		(property "LCSC" "C2927036"
+			(at 0 0 0)
+			(unlocked yes)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "56bb8ba8-9b9d-4f88-a998-1da7458ee98b")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
 		(property ki_fp_filters "USB*C*Receptacle*")
 		(path "/d85752ff-252c-45ce-bcfb-3cbdb823763b")
 		(sheetname "/")
@@ -24363,6 +24376,19 @@
 			(layer "F.SilkS")
 			(hide yes)
 			(uuid "87ff93e7-d429-4f5f-912f-ba083276f564")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "LCSC" "C7437027"
+			(at 0 0 135)
+			(unlocked yes)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "fedcc9ce-29da-4f9b-adcf-c4ec6bb8d3ad")
 			(effects
 				(font
 					(size 1 1)

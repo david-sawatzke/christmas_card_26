@@ -29212,6 +29212,17 @@
 				)
 			)
 		)
+		(property "LCSC" "C2927036"
+			(at 29.21 36.83 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "B4"
 			(uuid "76182d31-4109-4c45-8964-c5edc67879fc")
 		)
@@ -29785,6 +29796,17 @@
 		)
 		(property "Description" "48MHz RISC-V MCU with USB PD phy (Sink, Source, DRP), USB 2.0 Full speed phy (Host, Device), 20KB RAM, 62KB Flash, WQFN-28"
 			(at 215.011 124.714 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C7437027"
+			(at 213.995 128.27 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
