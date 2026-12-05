@@ -4351,6 +4351,173 @@
 			)
 			(embedded_fonts no)
 		)
+		(symbol "EasyEDA:SM4007PL"
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "D"
+				(at 0 5.08 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "SM4007PL"
+				(at 0 -5.08 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" "EasyEDA:SOD-123F_L2.8-W1.8-LS3.7-RD"
+				(at 0 -7.62 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" "https://lcsc.com/product-detail/Diodes-General-Purpose_SM4007PL-A7_C64898.html"
+				(at 0 -10.16 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "SM4007PL A7"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Manufacturer" "MDD(辰达半导体)"
+				(at 0 -12.7 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "MPN" "SM4007PL"
+				(at 0 -15.24 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "LCSC Part" "C64898"
+				(at 0 -17.78 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "Diodes - General Purpose"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "SM4007PL_0_1"
+				(polyline
+					(pts
+						(xy -1.27 -1.52) (xy -1.27 1.52)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 1.27 1.52) (xy -1.27 0) (xy 1.27 -1.52) (xy 1.27 1.52)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(pin unspecified line
+					(at -5.08 0 0)
+					(length 3.81)
+					(name "C"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin unspecified line
+					(at 5.08 0 180)
+					(length 3.81)
+					(name "A"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
 		(symbol "GND_1"
 			(power global)
 			(pin_numbers
@@ -7981,12 +8148,6 @@
 		(uuid "0aeebe14-0262-49cb-afce-fd85a19acbd3")
 	)
 	(junction
-		(at 162.56 56.515)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "0b24039c-a28a-4ade-9035-9daac5f44989")
-	)
-	(junction
 		(at 135.89 28.575)
 		(diameter 0)
 		(color 0 0 0 0)
@@ -8011,10 +8172,22 @@
 		(uuid "115e7a63-e75e-436c-983e-2d7951f40204")
 	)
 	(junction
+		(at 147.32 64.135)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "136eccd5-33eb-45b1-97db-e0513ac5ea8c")
+	)
+	(junction
 		(at 257.175 115.57)
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "14319f91-07ac-4e08-b04f-3c2ac34e4167")
+	)
+	(junction
+		(at 177.8 64.135)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "14fb14a7-96df-45ea-ae6b-fef59edaedd0")
 	)
 	(junction
 		(at 27.94 156.21)
@@ -8071,12 +8244,6 @@
 		(uuid "1bedd09b-d9c5-459a-892a-343be5573a15")
 	)
 	(junction
-		(at 179.705 23.495)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "1c3b472a-02b9-4a7b-8284-6d93bf30b48d")
-	)
-	(junction
 		(at 68.58 161.29)
 		(diameter 0)
 		(color 0 0 0 0)
@@ -8099,6 +8266,12 @@
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "22877edb-b4c4-4f6f-adfd-4d521d3f75ef")
+	)
+	(junction
+		(at 208.28 64.135)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "25cf0640-20d6-444e-b05b-edaae099ae7b")
 	)
 	(junction
 		(at 59.69 125.73)
@@ -8141,12 +8314,6 @@
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "3549d0df-d8af-41aa-824b-38e63f089fe3")
-	)
-	(junction
-		(at 233.045 56.515)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "3566b1a8-55ef-41da-a676-c87edf057094")
 	)
 	(junction
 		(at 77.47 170.18)
@@ -8233,6 +8400,18 @@
 		(uuid "43f92461-c6ad-4d0d-87a4-d03ca106c044")
 	)
 	(junction
+		(at 238.125 64.135)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "456d34b8-938e-44fd-a92e-dc0961933a72")
+	)
+	(junction
+		(at 214.63 23.622)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "45926fa3-6b8b-4cf4-9f48-297de45bb8d8")
+	)
+	(junction
 		(at 27.94 81.915)
 		(diameter 0)
 		(color 0 0 0 0)
@@ -8249,18 +8428,6 @@
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "49b31951-51f9-4d97-9c35-db28247cd5b7")
-	)
-	(junction
-		(at 227.33 56.515)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "4a572909-1c46-427e-8d60-0fadcf006c7f")
-	)
-	(junction
-		(at 238.125 56.515)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "4aadd1c2-4565-45b1-910e-a767b88d67e7")
 	)
 	(junction
 		(at 104.14 161.29)
@@ -8315,12 +8482,6 @@
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "507ef9a2-2922-42ce-b671-b19c4780cc22")
-	)
-	(junction
-		(at 139.7 56.515)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "509e886f-69ab-4e8d-a686-635ec8e97163")
 	)
 	(junction
 		(at 54.61 138.43)
@@ -8431,6 +8592,12 @@
 		(uuid "70bc9930-3ad5-47ec-b904-8e7aad9c7ac5")
 	)
 	(junction
+		(at 205.994 37.846)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "72427efd-7a2f-4615-9241-d365a2699b8c")
+	)
+	(junction
 		(at 68.58 125.73)
 		(diameter 0)
 		(color 0 0 0 0)
@@ -8477,6 +8644,12 @@
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "7a4e632a-d164-4973-a581-bd36eccf6229")
+	)
+	(junction
+		(at 227.33 64.135)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "7bd2468b-5b7e-4165-a4f9-508c4482b0b6")
 	)
 	(junction
 		(at 68.58 152.4)
@@ -8545,16 +8718,16 @@
 		(uuid "8c62e6c8-a0bc-474a-aec3-4682eb0d1bfe")
 	)
 	(junction
+		(at 162.56 64.135)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "8d40ce01-45a2-4816-bdfb-f7f2b5dbf86e")
+	)
+	(junction
 		(at 27.94 173.99)
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "8d479ea0-ca0d-4057-bdc4-5a5b486acdbc")
-	)
-	(junction
-		(at 192.405 36.195)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "8d6f2746-f06c-4782-a5b5-c596c36c08c2")
 	)
 	(junction
 		(at 81.28 147.32)
@@ -8573,6 +8746,12 @@
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "8ede6e82-7569-4758-94ff-b87121d5d037")
+	)
+	(junction
+		(at 233.045 64.135)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "911f12e6-0d08-4bfe-bc47-d6d8f7b944f4")
 	)
 	(junction
 		(at 77.47 125.73)
@@ -8671,12 +8850,6 @@
 		(uuid "a1551d35-eea5-4b07-b8c0-eced2637316b")
 	)
 	(junction
-		(at 193.04 56.515)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "a2b9a76b-ba67-48b9-b79b-07356575ba0e")
-	)
-	(junction
 		(at 36.83 138.43)
 		(diameter 0)
 		(color 0 0 0 0)
@@ -8687,6 +8860,12 @@
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "a4c791d9-292c-4c16-8dba-0978805d641f")
+	)
+	(junction
+		(at 178.054 23.622)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "a4df3dc9-1186-4ece-8c41-d9d36ff2ab63")
 	)
 	(junction
 		(at 106.045 41.275)
@@ -8707,16 +8886,16 @@
 		(uuid "a6c7d2ec-e68b-4f85-9d28-fea580188b99")
 	)
 	(junction
-		(at 147.32 56.515)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "a74e6869-6f75-4c2a-aeae-8c516f8b1c66")
-	)
-	(junction
 		(at 99.06 111.76)
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "a74ff1b5-4abe-4242-95c6-bf23a5996fe9")
+	)
+	(junction
+		(at 192.278 37.846)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "a9ac4ec2-082c-4bcd-8567-de3c249e9596")
 	)
 	(junction
 		(at 54.61 165.1)
@@ -8749,12 +8928,6 @@
 		(uuid "ad4c7928-67cd-4a2c-b23a-7ec9eb5a78fe")
 	)
 	(junction
-		(at 208.28 56.515)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "ae6b729a-d875-4bd3-94e6-a477450e6e24")
-	)
-	(junction
 		(at 68.58 134.62)
 		(diameter 0)
 		(color 0 0 0 0)
@@ -8777,6 +8950,12 @@
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "b1ae8e34-1e4d-44ca-b1fe-99e8122bca80")
+	)
+	(junction
+		(at 246.38 64.135)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "b3464d2c-7e0c-4df4-ae9a-546f55015327")
 	)
 	(junction
 		(at 104.14 143.51)
@@ -8815,16 +8994,16 @@
 		(uuid "b949427f-52ff-41a8-a2dc-189817659222")
 	)
 	(junction
+		(at 222.25 64.135)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "b9e268cf-c541-4a52-9139-588bc1701cff")
+	)
+	(junction
 		(at 257.81 107.95)
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "ba5cb052-2fce-48aa-b0de-5decef1e0a9a")
-	)
-	(junction
-		(at 246.38 56.515)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "ba61371f-d6d2-4e17-b410-313e8a615959")
 	)
 	(junction
 		(at 50.8 143.51)
@@ -8845,10 +9024,10 @@
 		(uuid "bedf80b7-e455-42f5-953f-99a134b41c69")
 	)
 	(junction
-		(at 222.25 56.515)
+		(at 134.62 63.246)
 		(diameter 0)
 		(color 0 0 0 0)
-		(uuid "bfdafbd0-7c80-4260-a7fb-c8e5ca23bf00")
+		(uuid "c0a42d89-a843-4591-a5e5-a724478f529e")
 	)
 	(junction
 		(at 193.04 79.375)
@@ -8905,12 +9084,6 @@
 		(uuid "cffb7862-bad2-495f-9b62-a1b6aca088fe")
 	)
 	(junction
-		(at 205.105 23.495)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "d30dbebb-95a4-4a86-9a9d-ae2836f86f48")
-	)
-	(junction
 		(at 95.25 179.07)
 		(diameter 0)
 		(color 0 0 0 0)
@@ -8927,6 +9100,12 @@
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "d628c440-0b25-4200-ba06-f6a8ddea562a")
+	)
+	(junction
+		(at 205.994 23.622)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "d695b9b2-99a1-452a-b607-6278397006ad")
 	)
 	(junction
 		(at 102.87 28.575)
@@ -9019,6 +9198,12 @@
 		(uuid "e3d8a4aa-0898-4b64-ab47-bc521262de86")
 	)
 	(junction
+		(at 193.04 64.135)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "e56f257f-6d30-4595-abe2-72f346ea96c5")
+	)
+	(junction
 		(at 90.17 120.65)
 		(diameter 0)
 		(color 0 0 0 0)
@@ -9071,12 +9256,6 @@
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "ef5e0103-8a30-4dd8-b008-8806f26cf86c")
-	)
-	(junction
-		(at 177.8 56.515)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "ef665c7a-3c7a-4874-b626-d4822ce17708")
 	)
 	(junction
 		(at 36.83 129.54)
@@ -9204,6 +9383,16 @@
 	)
 	(wire
 		(pts
+			(xy 238.125 69.215) (xy 238.125 64.135)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "05e2f37d-d6b7-43db-aeaa-93ff1ff5adae")
+	)
+	(wire
+		(pts
 			(xy 27.94 111.76) (xy 24.13 111.76)
 		)
 		(stroke
@@ -9251,16 +9440,6 @@
 			(type default)
 		)
 		(uuid "088aa432-b287-4ee6-af93-90063f441461")
-	)
-	(wire
-		(pts
-			(xy 162.56 56.515) (xy 177.8 56.515)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "090b669c-1444-4ca3-b619-bb58159cd0d7")
 	)
 	(wire
 		(pts
@@ -9364,16 +9543,6 @@
 	)
 	(wire
 		(pts
-			(xy 222.25 56.515) (xy 227.33 56.515)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "1535403d-4f8e-4440-9583-dcd18dd5e6bf")
-	)
-	(wire
-		(pts
 			(xy 251.46 74.295) (xy 251.46 79.375)
 		)
 		(stroke
@@ -9414,13 +9583,13 @@
 	)
 	(wire
 		(pts
-			(xy 139.7 53.34) (xy 139.7 56.515)
+			(xy 214.63 23.622) (xy 214.63 27.178)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "181782b2-de13-4395-acfa-82726af3cbbb")
+		(uuid "1810a78e-aa83-49e8-9434-ab0d7cb83dd6")
 	)
 	(wire
 		(pts
@@ -9724,16 +9893,6 @@
 	)
 	(wire
 		(pts
-			(xy 233.045 56.515) (xy 233.045 69.215)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "2f1976a0-7bf4-470a-b188-b3e28692b7fb")
-	)
-	(wire
-		(pts
 			(xy 229.235 107.95) (xy 249.555 107.95)
 		)
 		(stroke
@@ -9764,13 +9923,13 @@
 	)
 	(wire
 		(pts
-			(xy 147.32 56.515) (xy 162.56 56.515)
+			(xy 214.63 37.846) (xy 205.994 37.846)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "312a4da0-7d89-42ed-bb44-de3bf5509f65")
+		(uuid "3083ea2f-065b-4c5e-ad91-4d3bdb0495a9")
 	)
 	(wire
 		(pts
@@ -9984,16 +10143,6 @@
 	)
 	(wire
 		(pts
-			(xy 227.33 56.515) (xy 227.33 69.215)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "3d521f40-e049-4e69-aae9-2342479e2956")
-	)
-	(wire
-		(pts
 			(xy 90.17 102.87) (xy 81.28 102.87)
 		)
 		(stroke
@@ -10054,16 +10203,6 @@
 	)
 	(wire
 		(pts
-			(xy 251.46 56.515) (xy 251.46 69.215)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "3fc9f7c5-7a6f-47d2-8212-dd7e5a76435f")
-	)
-	(wire
-		(pts
 			(xy 32.385 91.44) (xy 35.56 91.44)
 		)
 		(stroke
@@ -10071,6 +10210,26 @@
 			(type default)
 		)
 		(uuid "401bb219-cf9b-44bf-9077-d91da67e32d1")
+	)
+	(wire
+		(pts
+			(xy 238.125 64.135) (xy 246.38 64.135)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "4056fd3a-8a0f-4406-ace2-d4a0ea0a9028")
+	)
+	(wire
+		(pts
+			(xy 132.08 63.246) (xy 134.62 63.246)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "407071c6-702f-4840-b367-c5bf83afd27b")
 	)
 	(wire
 		(pts
@@ -10104,6 +10263,16 @@
 	)
 	(wire
 		(pts
+			(xy 134.62 64.135) (xy 134.62 63.246)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "45dadbb2-e727-43aa-82ac-47d03e3470b8")
+	)
+	(wire
+		(pts
 			(xy 54.61 120.65) (xy 63.5 120.65)
 		)
 		(stroke
@@ -10124,13 +10293,13 @@
 	)
 	(wire
 		(pts
-			(xy 246.38 56.515) (xy 251.46 56.515)
+			(xy 233.045 64.135) (xy 233.045 69.215)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "48747490-8a9b-420f-a00d-368a757c42f5")
+		(uuid "48e3265d-da44-4b42-9e12-485e3248b0be")
 	)
 	(wire
 		(pts
@@ -10294,13 +10463,13 @@
 	)
 	(wire
 		(pts
-			(xy 208.28 56.515) (xy 222.25 56.515)
+			(xy 214.63 22.098) (xy 214.63 23.622)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "5b179e6f-451c-409d-a5e5-d6201940c115")
+		(uuid "5a8d89e0-4c11-4130-aa98-d0f92a79090c")
 	)
 	(wire
 		(pts
@@ -10354,6 +10523,16 @@
 	)
 	(wire
 		(pts
+			(xy 222.25 64.135) (xy 227.33 64.135)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "5dd8c877-ff6b-42bb-9e8b-d3c65462b29e")
+	)
+	(wire
+		(pts
 			(xy 27.94 111.76) (xy 45.72 111.76)
 		)
 		(stroke
@@ -10384,16 +10563,6 @@
 	)
 	(wire
 		(pts
-			(xy 132.08 56.515) (xy 139.7 56.515)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "6401afc6-e86d-4c76-9904-802e0fc6c73a")
-	)
-	(wire
-		(pts
 			(xy 68.58 107.95) (xy 68.58 116.84)
 		)
 		(stroke
@@ -10411,6 +10580,16 @@
 			(type default)
 		)
 		(uuid "648155aa-492d-4675-95bc-203d3347969e")
+	)
+	(wire
+		(pts
+			(xy 205.994 26.924) (xy 205.994 23.622)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "658b5e30-92c9-4ec7-a869-561307d16abd")
 	)
 	(wire
 		(pts
@@ -10454,6 +10633,16 @@
 	)
 	(wire
 		(pts
+			(xy 178.054 22.606) (xy 178.054 23.622)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "66bab9c2-f212-40cf-8f70-42ae57a68194")
+	)
+	(wire
+		(pts
 			(xy 90.17 138.43) (xy 99.06 138.43)
 		)
 		(stroke
@@ -10474,7 +10663,7 @@
 	)
 	(wire
 		(pts
-			(xy 205.105 36.195) (xy 192.405 36.195)
+			(xy 205.994 37.846) (xy 192.278 37.846)
 		)
 		(stroke
 			(width 0)
@@ -10534,16 +10723,6 @@
 	)
 	(wire
 		(pts
-			(xy 193.04 56.515) (xy 208.28 56.515)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "6deb3878-ebc3-4a6b-bbbc-2912aaafd1ed")
-	)
-	(wire
-		(pts
 			(xy 53.34 68.58) (xy 32.385 68.58)
 		)
 		(stroke
@@ -10551,6 +10730,26 @@
 			(type default)
 		)
 		(uuid "6e314e07-6a71-4250-8c1f-598088780884")
+	)
+	(wire
+		(pts
+			(xy 134.62 50.8) (xy 134.62 52.578)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "6e7cc158-ffe5-4d64-8109-92a9073dda61")
+	)
+	(wire
+		(pts
+			(xy 178.054 23.622) (xy 178.054 26.416)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "6f9a47cb-26b8-45ec-af49-a0079f8126f5")
 	)
 	(wire
 		(pts
@@ -10574,6 +10773,16 @@
 	)
 	(wire
 		(pts
+			(xy 147.32 64.262) (xy 147.32 64.135)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "704887f4-56d2-4344-9910-e01fc7015a7a")
+	)
+	(wire
+		(pts
 			(xy 33.02 143.51) (xy 33.02 152.4)
 		)
 		(stroke
@@ -10584,13 +10793,13 @@
 	)
 	(wire
 		(pts
-			(xy 177.8 56.515) (xy 193.04 56.515)
+			(xy 192.278 36.322) (xy 192.278 37.846)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "7164ff4a-2a24-4ca7-8663-fca2aa9b4dbb")
+		(uuid "713d667a-403c-42b2-a7a4-301ede18977c")
 	)
 	(wire
 		(pts
@@ -10611,6 +10820,36 @@
 			(type default)
 		)
 		(uuid "72dc3361-5bf9-4a36-8e64-c41b4cdf7c7c")
+	)
+	(wire
+		(pts
+			(xy 204.978 23.622) (xy 205.994 23.622)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "731f1f79-fd38-4ce8-8a62-8739779bf78d")
+	)
+	(wire
+		(pts
+			(xy 178.054 23.622) (xy 179.578 23.622)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "7421332a-6835-403c-814d-922b1b7be9cb")
+	)
+	(wire
+		(pts
+			(xy 251.46 64.135) (xy 251.46 69.215)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "745d2c45-3f32-4ce3-a1dc-d731c15cb8c8")
 	)
 	(wire
 		(pts
@@ -10644,6 +10883,16 @@
 	)
 	(wire
 		(pts
+			(xy 147.32 64.135) (xy 162.56 64.135)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "7637a56b-0138-41d6-8b96-b22797dd5724")
+	)
+	(wire
+		(pts
 			(xy 81.28 120.65) (xy 72.39 120.65)
 		)
 		(stroke
@@ -10671,6 +10920,16 @@
 			(type default)
 		)
 		(uuid "788203ed-1497-4997-943e-9d6e937c23d3")
+	)
+	(wire
+		(pts
+			(xy 214.63 37.846) (xy 214.63 32.258)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "78fe56f3-e28b-4ad5-b186-fb457eaf87be")
 	)
 	(wire
 		(pts
@@ -10781,6 +11040,16 @@
 			(type default)
 		)
 		(uuid "821cfd1e-2478-4865-b91c-982a56925be7")
+	)
+	(wire
+		(pts
+			(xy 208.28 64.135) (xy 222.25 64.135)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "8290ed58-2d3b-404e-b5fa-81058432aeab")
 	)
 	(wire
 		(pts
@@ -11004,7 +11273,7 @@
 	)
 	(wire
 		(pts
-			(xy 179.705 36.195) (xy 192.405 36.195)
+			(xy 178.054 37.846) (xy 192.278 37.846)
 		)
 		(stroke
 			(width 0)
@@ -11064,6 +11333,16 @@
 	)
 	(wire
 		(pts
+			(xy 162.56 64.135) (xy 177.8 64.135)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "94d37fc6-8d80-4706-9d0c-88cda4d743a7")
+	)
+	(wire
+		(pts
 			(xy 27.94 173.99) (xy 24.13 173.99)
 		)
 		(stroke
@@ -11114,6 +11393,16 @@
 	)
 	(wire
 		(pts
+			(xy 205.994 23.622) (xy 214.63 23.622)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "97e1b612-68c5-4c7b-b6ea-a61e6903dbba")
+	)
+	(wire
+		(pts
 			(xy 59.69 107.95) (xy 59.69 116.84)
 		)
 		(stroke
@@ -11131,6 +11420,16 @@
 			(type default)
 		)
 		(uuid "986b695d-d00f-4471-962e-d6097a03d3b1")
+	)
+	(wire
+		(pts
+			(xy 147.32 64.135) (xy 134.62 64.135)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "9ab820b7-55fb-4b7b-9f3f-1c3776188cc7")
 	)
 	(wire
 		(pts
@@ -11154,13 +11453,13 @@
 	)
 	(wire
 		(pts
-			(xy 238.125 56.515) (xy 246.38 56.515)
+			(xy 246.38 64.135) (xy 251.46 64.135)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "9d866e70-e377-4275-8b8f-80bb445432f0")
+		(uuid "9d5e9c47-2dd5-4c14-972e-5424117848ba")
 	)
 	(wire
 		(pts
@@ -11264,16 +11563,6 @@
 	)
 	(wire
 		(pts
-			(xy 227.33 56.515) (xy 233.045 56.515)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "aabc03af-180c-45c1-8e2e-ee5887d3422c")
-	)
-	(wire
-		(pts
 			(xy 104.14 125.73) (xy 104.14 134.62)
 		)
 		(stroke
@@ -11374,6 +11663,16 @@
 	)
 	(wire
 		(pts
+			(xy 227.33 64.135) (xy 233.045 64.135)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "b07b8d5c-6781-4872-88a5-ca2947982893")
+	)
+	(wire
+		(pts
 			(xy 229.235 120.65) (xy 238.76 120.65)
 		)
 		(stroke
@@ -11384,13 +11683,23 @@
 	)
 	(wire
 		(pts
-			(xy 179.705 28.575) (xy 179.705 36.195)
+			(xy 178.054 31.496) (xy 178.054 37.846)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
 		(uuid "b1e3ad16-89c1-4ce4-a2c9-722af513220c")
+	)
+	(wire
+		(pts
+			(xy 246.38 64.135) (xy 246.38 69.215)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "b29bea8d-ba7e-4954-ba5d-648e5445ba78")
 	)
 	(wire
 		(pts
@@ -11431,6 +11740,26 @@
 			(type default)
 		)
 		(uuid "b47e6a06-690d-4bcc-881e-8ea5bb52ce42")
+	)
+	(wire
+		(pts
+			(xy 193.04 64.135) (xy 208.28 64.135)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "b50714f8-e588-4cfb-a2d6-dfc4297fafc6")
+	)
+	(wire
+		(pts
+			(xy 222.25 64.135) (xy 222.25 69.215)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "b52bd611-e93a-47c5-9b5a-31d6431d7aa7")
 	)
 	(wire
 		(pts
@@ -11584,16 +11913,6 @@
 	)
 	(wire
 		(pts
-			(xy 238.125 56.515) (xy 238.125 69.215)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "c2708f43-0642-40db-b949-e59738d34f4d")
-	)
-	(wire
-		(pts
 			(xy 68.58 179.07) (xy 68.58 187.96)
 		)
 		(stroke
@@ -11644,13 +11963,13 @@
 	)
 	(wire
 		(pts
-			(xy 205.105 28.575) (xy 205.105 36.195)
+			(xy 134.62 62.738) (xy 134.62 63.246)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "c885f600-0d17-4257-bcad-c2480f463fc5")
+		(uuid "c7c0756e-bdad-4487-a022-eb02e70bf08c")
 	)
 	(wire
 		(pts
@@ -11711,6 +12030,16 @@
 			(type default)
 		)
 		(uuid "cab2b2c7-19b1-4904-bbc5-35186f8d4189")
+	)
+	(wire
+		(pts
+			(xy 205.994 32.004) (xy 205.994 37.846)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "cc3bd4e2-484b-475f-bd97-12dea2c8687c")
 	)
 	(wire
 		(pts
@@ -11854,16 +12183,6 @@
 	)
 	(wire
 		(pts
-			(xy 246.38 56.515) (xy 246.38 69.215)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "dad9e800-d3dd-49f4-a9f9-9e520282be29")
-	)
-	(wire
-		(pts
 			(xy 36.83 102.87) (xy 45.72 102.87)
 		)
 		(stroke
@@ -11891,6 +12210,16 @@
 			(type default)
 		)
 		(uuid "e4146393-70db-4451-97d5-4ade9b0ac2a0")
+	)
+	(wire
+		(pts
+			(xy 177.8 64.135) (xy 193.04 64.135)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "e4788be9-056e-4801-a927-2911fd12ed96")
 	)
 	(wire
 		(pts
@@ -11931,6 +12260,16 @@
 			(type default)
 		)
 		(uuid "e5576d85-3f8c-432b-bb0f-79a2498afdc9")
+	)
+	(wire
+		(pts
+			(xy 233.045 64.135) (xy 238.125 64.135)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "e57ccafd-44b8-4b29-8470-4fe0b91eef51")
 	)
 	(wire
 		(pts
@@ -11984,16 +12323,6 @@
 	)
 	(wire
 		(pts
-			(xy 139.7 56.515) (xy 147.32 56.515)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "eb9dbc6a-4141-4423-bff8-291ea71a1d9e")
-	)
-	(wire
-		(pts
 			(xy 81.28 129.54) (xy 90.17 129.54)
 		)
 		(stroke
@@ -12001,16 +12330,6 @@
 			(type default)
 		)
 		(uuid "ebe07a3f-6d5c-4550-997f-a65d3da22d86")
-	)
-	(wire
-		(pts
-			(xy 222.25 56.515) (xy 222.25 69.215)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "ecec98a4-a68c-4944-a73b-063081eab326")
 	)
 	(wire
 		(pts
@@ -12031,6 +12350,16 @@
 			(type default)
 		)
 		(uuid "ef885495-6107-45f0-b244-5bfd858d6415")
+	)
+	(wire
+		(pts
+			(xy 132.08 64.135) (xy 132.08 63.246)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "efd4ccd3-268a-4523-ab24-57bcefdce6c5")
 	)
 	(wire
 		(pts
@@ -12061,6 +12390,16 @@
 			(type default)
 		)
 		(uuid "f153b0b0-f9ba-4ca2-9384-911e78a78edb")
+	)
+	(wire
+		(pts
+			(xy 227.33 69.215) (xy 227.33 64.135)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "f229b1a1-bbf9-401b-b289-4f82018b88f4")
 	)
 	(wire
 		(pts
@@ -12161,16 +12500,6 @@
 			(type default)
 		)
 		(uuid "ff1bb6d8-040f-462f-a88b-06a5ba2095c8")
-	)
-	(wire
-		(pts
-			(xy 233.045 56.515) (xy 238.125 56.515)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "ff6134a8-55b7-4a53-82b6-315f70f65fad")
 	)
 	(label "CC2"
 		(at 48.895 29.21 180)
@@ -13373,6 +13702,17 @@
 				)
 			)
 		)
+		(property "LCSC Part" ""
+			(at 162.56 71.755 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "d9f413c4-183b-4da1-a762-514c3556f75d")
 		)
@@ -13428,7 +13768,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 110.49 114.3 0)
 			(hide yes)
 			(show_name no)
@@ -13461,8 +13801,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 110.49 114.3 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 110.49 114.3 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -13555,6 +13906,17 @@
 		)
 		(property "LCSC" "C25905"
 			(at 252.095 115.57 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 252.095 115.57 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -13690,7 +14052,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 30.48 176.53 0)
 			(hide yes)
 			(show_name no)
@@ -13723,8 +14085,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 30.48 176.53 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 30.48 176.53 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -13828,6 +14201,17 @@
 				)
 			)
 		)
+		(property "LCSC Part" ""
+			(at 132.08 71.755 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "5cb6ad43-8e6a-4ca2-bd7b-0d2208093792")
 		)
@@ -13883,7 +14267,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 92.71 132.08 0)
 			(hide yes)
 			(show_name no)
@@ -13916,8 +14300,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 92.71 132.08 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 92.71 132.08 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -14134,7 +14529,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 48.26 132.08 0)
 			(hide yes)
 			(show_name no)
@@ -14167,8 +14562,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 48.26 132.08 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 48.26 132.08 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -14260,6 +14666,17 @@
 			)
 		)
 		(property "LCSC" "C60137"
+			(at 154.94 184.15 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
 			(at 154.94 184.15 0)
 			(hide yes)
 			(show_name no)
@@ -14398,7 +14815,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 74.93 132.08 0)
 			(hide yes)
 			(show_name no)
@@ -14431,8 +14848,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 74.93 132.08 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 74.93 132.08 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -14452,120 +14880,6 @@
 			(project "snowman"
 				(path "/522efbc7-7d2b-4c4a-933b-93cf5182775c"
 					(reference "D34")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Device:D")
-		(at 208.28 60.325 90)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "10781806-0832-4bb7-acf7-2441946d2bdd")
-		(property "Reference" "D97"
-			(at 207.645 61.595 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right bottom)
-			)
-		)
-		(property "Value" "LL4148"
-			(at 207.645 59.055 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left bottom)
-			)
-		)
-		(property "Footprint" "Diode_SMD:D_MiniMELF"
-			(at 208.28 60.325 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 208.28 60.325 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Diode"
-			(at 208.28 60.325 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Sim.Device" "D"
-			(at 208.28 60.325 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Sim.Pins" "1=K 2=A"
-			(at 208.28 60.325 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "LCSC" "C435829"
-			(at 208.28 60.325 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "2"
-			(uuid "f8b6b3ab-4c7d-46b2-a3af-a728a664a9fd")
-		)
-		(pin "1"
-			(uuid "a44d0008-b626-455c-820c-83bbd6d6e47a")
-		)
-		(instances
-			(project "snowman"
-				(path "/522efbc7-7d2b-4c4a-933b-93cf5182775c"
-					(reference "D97")
 					(unit 1)
 				)
 			)
@@ -14660,6 +14974,17 @@
 			)
 		)
 		(property "LCSC" "C435829"
+			(at 151.13 176.53 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
 			(at 151.13 176.53 0)
 			(hide yes)
 			(show_name no)
@@ -14828,6 +15153,17 @@
 				)
 			)
 		)
+		(property "LCSC Part" ""
+			(at 43.18 76.835 90)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "842ed4fe-60ce-4ee8-a11f-ac3be8019120")
 		)
@@ -14910,6 +15246,17 @@
 			)
 		)
 		(property "LCSC" "C60490"
+			(at 35.56 83.185 90)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
 			(at 35.56 83.185 90)
 			(hide yes)
 			(show_name no)
@@ -15004,6 +15351,17 @@
 			)
 		)
 		(property "LCSC" "C5142567"
+			(at 71.755 86.36 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
 			(at 71.755 86.36 0)
 			(hide yes)
 			(show_name no)
@@ -15142,7 +15500,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 110.49 167.64 0)
 			(hide yes)
 			(show_name no)
@@ -15175,8 +15533,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 110.49 167.64 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 110.49 167.64 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -15196,120 +15565,6 @@
 			(project "snowman"
 				(path "/522efbc7-7d2b-4c4a-933b-93cf5182775c"
 					(reference "D74")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Device:D")
-		(at 132.08 60.325 90)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "1550e570-55ed-4d31-80eb-885917a9ac3f")
-		(property "Reference" "D92"
-			(at 131.445 61.595 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right bottom)
-			)
-		)
-		(property "Value" "LL4148"
-			(at 131.445 59.055 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left bottom)
-			)
-		)
-		(property "Footprint" "Diode_SMD:D_MiniMELF"
-			(at 132.08 60.325 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 132.08 60.325 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Diode"
-			(at 132.08 60.325 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Sim.Device" "D"
-			(at 132.08 60.325 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Sim.Pins" "1=K 2=A"
-			(at 132.08 60.325 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "LCSC" "C435829"
-			(at 132.08 60.325 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "2"
-			(uuid "42f8c368-4029-403e-b254-e3377fb6045f")
-		)
-		(pin "1"
-			(uuid "f437b439-a4fa-4406-8d71-6aa00509ccae")
-		)
-		(instances
-			(project "snowman"
-				(path "/522efbc7-7d2b-4c4a-933b-93cf5182775c"
-					(reference "D92")
 					(unit 1)
 				)
 			)
@@ -15394,6 +15649,17 @@
 				)
 			)
 		)
+		(property "LCSC Part" ""
+			(at 193.04 71.755 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "6829a79d-ecaa-4516-ab1d-a37524eb16f0")
 		)
@@ -15446,7 +15712,7 @@
 				)
 			)
 		)
-		(property "Footprint" "EasyEDA:SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BL"
+		(property "Footprint" "Package_TO_SOT_SMD:SOT-23-6"
 			(at 116.205 20.955 0)
 			(hide yes)
 			(show_name no)
@@ -15503,6 +15769,17 @@
 		)
 		(property "LCSC" "C7465500"
 			(at 116.205 10.795 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 116.205 31.115 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -15573,7 +15850,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 110.49 123.19 0)
 			(hide yes)
 			(show_name no)
@@ -15606,8 +15883,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 110.49 123.19 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 110.49 123.19 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -15746,7 +16034,7 @@
 				(justify right top)
 			)
 		)
-		(property "Footprint" "Capacitor_SMD:C_0402_1005Metric"
+		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
 			(at 227.33 71.755 0)
 			(hide yes)
 			(show_name no)
@@ -15779,7 +16067,18 @@
 				)
 			)
 		)
-		(property "LCSC" "C52923"
+		(property "LCSC" "C15849"
+			(at 227.33 71.755 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
 			(at 227.33 71.755 0)
 			(hide yes)
 			(show_name no)
@@ -15839,7 +16138,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 92.71 114.3 0)
 			(hide yes)
 			(show_name no)
@@ -15872,8 +16171,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 92.71 114.3 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 92.71 114.3 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -15932,7 +16242,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 66.04 105.41 0)
 			(hide yes)
 			(show_name no)
@@ -15965,8 +16275,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 66.04 105.41 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 66.04 105.41 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -16025,7 +16346,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 101.6 185.42 0)
 			(hide yes)
 			(show_name no)
@@ -16058,8 +16379,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 101.6 185.42 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 101.6 185.42 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -16118,7 +16450,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 30.48 140.97 0)
 			(hide yes)
 			(show_name no)
@@ -16151,8 +16483,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 30.48 140.97 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 30.48 140.97 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -16211,7 +16554,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 30.48 149.86 0)
 			(hide yes)
 			(show_name no)
@@ -16244,8 +16587,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 30.48 149.86 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 30.48 149.86 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -16304,7 +16658,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 30.48 123.19 0)
 			(hide yes)
 			(show_name no)
@@ -16337,8 +16691,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 30.48 123.19 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 30.48 123.19 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -16421,6 +16786,17 @@
 			)
 		)
 		(property "Description" "Generic connector, single row, 01x07, script generated"
+			(at 259.08 147.32 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
 			(at 259.08 147.32 0)
 			(hide yes)
 			(show_name no)
@@ -16538,6 +16914,17 @@
 				)
 			)
 		)
+		(property "LCSC Part" ""
+			(at 262.89 102.87 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "2"
 			(uuid "296f5e25-2eae-47c9-9197-4f400c63890e")
 		)
@@ -16587,7 +16974,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 39.37 176.53 0)
 			(hide yes)
 			(show_name no)
@@ -16620,8 +17007,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 39.37 176.53 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 39.37 176.53 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -16680,7 +17078,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 110.49 140.97 0)
 			(hide yes)
 			(show_name no)
@@ -16713,8 +17111,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 110.49 140.97 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 110.49 140.97 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -16773,7 +17182,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 101.6 140.97 0)
 			(hide yes)
 			(show_name no)
@@ -16806,8 +17215,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 101.6 140.97 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 101.6 140.97 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -16901,6 +17321,17 @@
 			)
 		)
 		(property "LCSC" "C965555"
+			(at 177.8 71.755 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
 			(at 177.8 71.755 0)
 			(hide yes)
 			(show_name no)
@@ -17044,7 +17475,7 @@
 				)
 			)
 		)
-		(property "Footprint" "EasyEDA:SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BL"
+		(property "Footprint" "Package_TO_SOT_SMD:SOT-23-6"
 			(at 63.5 81.28 0)
 			(hide yes)
 			(show_name no)
@@ -17101,6 +17532,17 @@
 		)
 		(property "LCSC" "C7465500"
 			(at 63.5 91.44 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 63.5 71.12 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -17171,7 +17613,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 48.26 105.41 0)
 			(hide yes)
 			(show_name no)
@@ -17204,8 +17646,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 48.26 105.41 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 48.26 105.41 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -17296,6 +17749,17 @@
 			)
 		)
 		(property "LCSC" "C11702"
+			(at 140.97 184.15 90)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
 			(at 140.97 184.15 90)
 			(hide yes)
 			(show_name no)
@@ -17397,6 +17861,17 @@
 				)
 			)
 		)
+		(property "LCSC Part" ""
+			(at 55.245 83.82 90)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "2"
 			(uuid "d13e0d6c-e315-4d8c-a2e0-00bc83eec6d8")
 		)
@@ -17446,7 +17921,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 39.37 140.97 0)
 			(hide yes)
 			(show_name no)
@@ -17479,8 +17954,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 39.37 140.97 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 39.37 140.97 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -17584,6 +18070,17 @@
 				)
 			)
 		)
+		(property "LCSC Part" ""
+			(at 177.165 113.03 90)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "584cb585-6941-4013-86d3-6a8695aa6312")
 		)
@@ -17633,7 +18130,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 30.48 167.64 0)
 			(hide yes)
 			(show_name no)
@@ -17666,8 +18163,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 30.48 167.64 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 30.48 167.64 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -17694,7 +18202,7 @@
 	)
 	(symbol
 		(lib_id "power:+3V3")
-		(at 205.105 23.495 270)
+		(at 214.63 22.098 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -17704,7 +18212,7 @@
 		(dnp no)
 		(uuid "41b7b007-aa95-4a0a-9402-8746afc764c2")
 		(property "Reference" "#PWR022"
-			(at 201.295 23.495 0)
+			(at 214.63 25.908 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -17715,7 +18223,7 @@
 			)
 		)
 		(property "Value" "+3V3"
-			(at 207.645 23.495 90)
+			(at 214.63 19.558 90)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -17726,7 +18234,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 205.105 23.495 0)
+			(at 214.63 22.098 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -17737,7 +18245,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 205.105 23.495 0)
+			(at 214.63 22.098 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -17748,7 +18256,7 @@
 			)
 		)
 		(property "Description" "Power symbol creates a global label with name \"+3V3\""
-			(at 205.105 23.495 0)
+			(at 214.63 22.098 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -17836,6 +18344,17 @@
 				)
 			)
 		)
+		(property "LCSC Part" ""
+			(at 168.91 182.88 90)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "2"
 			(uuid "c9926380-ff63-4ea5-9262-d802ccce51dc")
 		)
@@ -17885,7 +18404,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 74.93 167.64 0)
 			(hide yes)
 			(show_name no)
@@ -17918,8 +18437,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 74.93 167.64 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 74.93 167.64 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -18010,6 +18540,17 @@
 			)
 		)
 		(property "LCSC" "C11702"
+			(at 128.905 176.53 90)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
 			(at 128.905 176.53 90)
 			(hide yes)
 			(show_name no)
@@ -18115,6 +18656,17 @@
 				)
 			)
 		)
+		(property "LCSC Part" ""
+			(at 61.595 34.29 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "6"
 			(uuid "da20a4ca-5874-4998-b189-cf3bd41abf2b")
 		)
@@ -18176,7 +18728,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 74.93 123.19 0)
 			(hide yes)
 			(show_name no)
@@ -18209,8 +18761,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 74.93 123.19 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 74.93 123.19 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -18269,7 +18832,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 92.71 123.19 0)
 			(hide yes)
 			(show_name no)
@@ -18302,8 +18865,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 92.71 123.19 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 92.71 123.19 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -18362,7 +18936,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 74.93 140.97 0)
 			(hide yes)
 			(show_name no)
@@ -18395,8 +18969,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 74.93 140.97 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 74.93 140.97 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -18455,7 +19040,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 48.26 114.3 0)
 			(hide yes)
 			(show_name no)
@@ -18488,8 +19073,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 48.26 114.3 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 48.26 114.3 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -18595,7 +19191,7 @@
 	)
 	(symbol
 		(lib_id "power:+5V")
-		(at 139.7 53.34 0)
+		(at 134.62 50.8 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -18606,7 +19202,7 @@
 		(fields_autoplaced yes)
 		(uuid "50aff91d-38d3-4ae5-be7b-2ac42461a508")
 		(property "Reference" "#PWR033"
-			(at 139.7 57.15 0)
+			(at 134.62 54.61 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -18617,7 +19213,7 @@
 			)
 		)
 		(property "Value" "+5V"
-			(at 139.7 48.26 0)
+			(at 134.62 45.72 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -18627,7 +19223,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 139.7 53.34 0)
+			(at 134.62 50.8 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -18638,7 +19234,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 139.7 53.34 0)
+			(at 134.62 50.8 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -18649,7 +19245,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 139.7 53.34 0)
+			(at 134.62 50.8 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -18784,7 +19380,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 30.48 114.3 0)
 			(hide yes)
 			(show_name no)
@@ -18817,8 +19413,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 30.48 114.3 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 30.48 114.3 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -18920,6 +19527,17 @@
 				)
 			)
 		)
+		(property "LCSC Part" ""
+			(at 133.985 187.96 90)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "52d6750e-bd42-4524-b30a-c24eb53292db")
 		)
@@ -18969,7 +19587,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 30.48 185.42 0)
 			(hide yes)
 			(show_name no)
@@ -19002,8 +19620,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 30.48 185.42 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 30.48 185.42 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -19062,7 +19691,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 57.15 140.97 0)
 			(hide yes)
 			(show_name no)
@@ -19095,8 +19724,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 57.15 140.97 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 57.15 140.97 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -19155,7 +19795,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 74.93 105.41 0)
 			(hide yes)
 			(show_name no)
@@ -19188,8 +19828,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 74.93 105.41 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 74.93 105.41 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -19248,7 +19899,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 57.15 158.75 0)
 			(hide yes)
 			(show_name no)
@@ -19281,8 +19932,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 57.15 158.75 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 57.15 158.75 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -19341,7 +20003,7 @@
 				(justify right top)
 			)
 		)
-		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric_Pad1.08x0.95mm_HandSolder"
+		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
 			(at 135.89 36.83 0)
 			(hide yes)
 			(show_name no)
@@ -19374,7 +20036,18 @@
 				)
 			)
 		)
-		(property "LCSC" "C52923"
+		(property "LCSC" "C15849"
+			(at 135.89 36.83 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
 			(at 135.89 36.83 0)
 			(hide yes)
 			(show_name no)
@@ -19513,7 +20186,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 110.49 149.86 0)
 			(hide yes)
 			(show_name no)
@@ -19546,8 +20219,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 110.49 149.86 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 110.49 149.86 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -19606,7 +20290,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 83.82 132.08 0)
 			(hide yes)
 			(show_name no)
@@ -19639,8 +20323,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 83.82 132.08 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 83.82 132.08 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -19699,7 +20394,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 92.71 105.41 0)
 			(hide yes)
 			(show_name no)
@@ -19732,8 +20427,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 92.71 105.41 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 92.71 105.41 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -19869,7 +20575,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 66.04 123.19 0)
 			(hide yes)
 			(show_name no)
@@ -19902,8 +20608,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 66.04 123.19 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 66.04 123.19 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -19962,7 +20679,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 110.49 158.75 0)
 			(hide yes)
 			(show_name no)
@@ -19995,8 +20712,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 110.49 158.75 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 110.49 158.75 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -20175,6 +20903,17 @@
 				)
 			)
 		)
+		(property "LCSC Part" ""
+			(at 147.32 184.15 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "d7239553-e93e-461b-9c7c-183cabc09d49")
 		)
@@ -20224,7 +20963,7 @@
 				(justify right top)
 			)
 		)
-		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric_Pad1.08x0.95mm_HandSolder"
+		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
 			(at 39.37 88.9 0)
 			(hide yes)
 			(show_name no)
@@ -20257,7 +20996,18 @@
 				)
 			)
 		)
-		(property "LCSC" "C52923"
+		(property "LCSC" "C15849"
+			(at 39.37 88.9 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
 			(at 39.37 88.9 0)
 			(hide yes)
 			(show_name no)
@@ -20317,7 +21067,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 110.49 105.41 0)
 			(hide yes)
 			(show_name no)
@@ -20350,8 +21100,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 110.49 105.41 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 110.49 105.41 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -20488,7 +21249,7 @@
 				(justify right top)
 			)
 		)
-		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric_Pad1.08x0.95mm_HandSolder"
+		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
 			(at 98.425 36.83 0)
 			(hide yes)
 			(show_name no)
@@ -20521,7 +21282,18 @@
 				)
 			)
 		)
-		(property "LCSC" "C52923"
+		(property "LCSC" "C15849"
+			(at 98.425 36.83 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
 			(at 98.425 36.83 0)
 			(hide yes)
 			(show_name no)
@@ -20627,7 +21399,7 @@
 	)
 	(symbol
 		(lib_id "EasyEDA:SE8533-HF")
-		(at 192.405 28.575 0)
+		(at 192.278 28.702 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -20638,7 +21410,7 @@
 		(fields_autoplaced yes)
 		(uuid "7214af2d-f238-4466-b523-7e735d360b6a")
 		(property "Reference" "U6"
-			(at 192.405 16.51 0)
+			(at 192.278 16.637 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -20648,7 +21420,7 @@
 			)
 		)
 		(property "Value" "SE8533-HF"
-			(at 192.405 19.05 0)
+			(at 192.278 19.177 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -20657,8 +21429,8 @@
 				)
 			)
 		)
-		(property "Footprint" "EasyEDA:SOT-89-3_L4.5-W2.5-P1.50-LS4.2-BR"
-			(at 192.405 43.815 0)
+		(property "Footprint" "Package_TO_SOT_SMD:SOT-89-3"
+			(at 192.278 43.942 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -20669,7 +21441,7 @@
 			)
 		)
 		(property "Datasheet" "https://lcsc.com/product-detail/Low-Dropout-Regulators-LDO_SE8533_C115013.html"
-			(at 192.405 46.355 0)
+			(at 192.278 46.482 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -20680,7 +21452,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 192.405 28.575 0)
+			(at 192.278 28.702 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -20691,7 +21463,7 @@
 			)
 		)
 		(property "Manufacturer" "SEAWARD(思旺)"
-			(at 192.405 48.895 0)
+			(at 192.278 49.022 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -20702,7 +21474,7 @@
 			)
 		)
 		(property "MPN" "SE8533K2-HF"
-			(at 192.405 51.435 0)
+			(at 192.278 51.562 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -20713,7 +21485,18 @@
 			)
 		)
 		(property "LCSC" "C115013"
-			(at 192.405 53.975 0)
+			(at 192.278 54.102 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 192.278 28.702 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -20818,6 +21601,17 @@
 				)
 			)
 		)
+		(property "LCSC Part" ""
+			(at 133.985 180.34 90)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "b74035c4-54fe-4969-9f86-a2a417d08a3d")
 		)
@@ -20867,7 +21661,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 39.37 158.75 0)
 			(hide yes)
 			(show_name no)
@@ -20900,8 +21694,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 39.37 158.75 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 39.37 158.75 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -20960,7 +21765,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 39.37 123.19 0)
 			(hide yes)
 			(show_name no)
@@ -20993,8 +21798,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 39.37 123.19 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 39.37 123.19 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -21053,7 +21869,7 @@
 				(justify right top)
 			)
 		)
-		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric_Pad1.08x0.95mm_HandSolder"
+		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
 			(at 79.375 71.12 0)
 			(hide yes)
 			(show_name no)
@@ -21086,7 +21902,18 @@
 				)
 			)
 		)
-		(property "LCSC" "C52923"
+		(property "LCSC" "C15849"
+			(at 79.375 71.12 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
 			(at 79.375 71.12 0)
 			(hide yes)
 			(show_name no)
@@ -21225,7 +22052,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 39.37 167.64 0)
 			(hide yes)
 			(show_name no)
@@ -21258,8 +22085,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 39.37 167.64 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 39.37 167.64 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -21396,7 +22234,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 66.04 114.3 0)
 			(hide yes)
 			(show_name no)
@@ -21429,8 +22267,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 66.04 114.3 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 66.04 114.3 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -21489,7 +22338,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 83.82 114.3 0)
 			(hide yes)
 			(show_name no)
@@ -21522,8 +22371,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 83.82 114.3 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 83.82 114.3 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -21629,7 +22489,7 @@
 	(symbol
 		(lib_name "GND_12")
 		(lib_id "power:GND")
-		(at 192.405 36.195 0)
+		(at 192.278 37.846 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -21639,7 +22499,7 @@
 		(dnp no)
 		(uuid "817104f8-a2c1-4b9b-82d2-ac360cc4b625")
 		(property "Reference" "#PWR026"
-			(at 192.405 42.545 0)
+			(at 192.278 44.196 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -21650,7 +22510,7 @@
 			)
 		)
 		(property "Value" "GND"
-			(at 192.405 38.735 0)
+			(at 192.278 40.386 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -21661,7 +22521,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 192.405 36.195 0)
+			(at 192.278 37.846 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -21672,7 +22532,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 192.405 36.195 0)
+			(at 192.278 37.846 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -21683,7 +22543,7 @@
 			)
 		)
 		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
-			(at 192.405 36.195 0)
+			(at 192.278 37.846 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -21739,7 +22599,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 110.49 176.53 0)
 			(hide yes)
 			(show_name no)
@@ -21772,8 +22632,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 110.49 176.53 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 110.49 176.53 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -21832,7 +22703,7 @@
 				(justify right top)
 			)
 		)
-		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric_Pad1.08x0.95mm_HandSolder"
+		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
 			(at 251.46 71.755 0)
 			(hide yes)
 			(show_name no)
@@ -21865,7 +22736,18 @@
 				)
 			)
 		)
-		(property "LCSC" "C52923"
+		(property "LCSC" "C15849"
+			(at 251.46 71.755 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
 			(at 251.46 71.755 0)
 			(hide yes)
 			(show_name no)
@@ -21925,7 +22807,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 92.71 158.75 0)
 			(hide yes)
 			(show_name no)
@@ -21958,8 +22840,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 92.71 158.75 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 92.71 158.75 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -22018,7 +22911,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 101.6 167.64 0)
 			(hide yes)
 			(show_name no)
@@ -22051,8 +22944,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 101.6 167.64 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 101.6 167.64 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -22111,7 +23015,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 66.04 167.64 0)
 			(hide yes)
 			(show_name no)
@@ -22144,8 +23048,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 66.04 167.64 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 66.04 167.64 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -22204,7 +23119,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 48.26 176.53 0)
 			(hide yes)
 			(show_name no)
@@ -22237,8 +23152,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 48.26 176.53 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 48.26 176.53 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -22297,7 +23223,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 57.15 123.19 0)
 			(hide yes)
 			(show_name no)
@@ -22330,8 +23256,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 57.15 123.19 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 57.15 123.19 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -22390,7 +23327,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 83.82 149.86 0)
 			(hide yes)
 			(show_name no)
@@ -22423,8 +23360,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 83.82 149.86 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 83.82 149.86 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -22483,7 +23431,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 48.26 140.97 0)
 			(hide yes)
 			(show_name no)
@@ -22516,8 +23464,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 48.26 140.97 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 48.26 140.97 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -22576,7 +23535,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 48.26 149.86 0)
 			(hide yes)
 			(show_name no)
@@ -22609,8 +23568,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 48.26 149.86 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 48.26 149.86 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -22669,7 +23639,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 39.37 105.41 0)
 			(hide yes)
 			(show_name no)
@@ -22702,8 +23672,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 39.37 105.41 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 39.37 105.41 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -22805,6 +23786,17 @@
 				)
 			)
 		)
+		(property "LCSC Part" ""
+			(at 27.94 85.725 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "2"
 			(uuid "71d406d2-8b0c-4f08-92f9-8cda640cfea8")
 		)
@@ -22854,7 +23846,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 92.71 140.97 0)
 			(hide yes)
 			(show_name no)
@@ -22887,8 +23879,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 92.71 140.97 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 92.71 140.97 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -22994,6 +23997,234 @@
 		)
 	)
 	(symbol
+		(lib_id "Device:C_Small")
+		(at 214.63 29.718 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "9883b1aa-3073-481e-8f1c-bd171496a071")
+		(property "Reference" "C12"
+			(at 216.535 29.083 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "1uF"
+			(at 216.535 30.988 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
+			(at 214.63 29.718 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 214.63 29.718 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Unpolarized capacitor, small symbol"
+			(at 214.63 29.718 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C15849"
+			(at 214.63 29.718 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 214.63 29.718 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "89677331-eebe-4543-8c31-e8695f1ec629")
+		)
+		(pin "2"
+			(uuid "714a2173-3f16-4d19-aa4f-c6985a863377")
+		)
+		(instances
+			(project "snowman"
+				(path "/522efbc7-7d2b-4c4a-933b-93cf5182775c"
+					(reference "C12")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "EasyEDA:SM4007PL")
+		(at 134.62 57.658 90)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "98dae9ae-3d08-4bb2-9686-4e3a9cab51b4")
+		(property "Reference" "D2"
+			(at 137.795 56.3879 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(property "Value" "SM4007PL"
+			(at 137.795 58.9279 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(property "Footprint" "Diode_SMD:D_SOD-123"
+			(at 142.24 57.658 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" "https://lcsc.com/product-detail/Diodes-General-Purpose_SM4007PL-A7_C64898.html"
+			(at 144.78 57.658 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "SM4007PL A7"
+			(at 134.62 57.658 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Manufacturer" "MDD(辰达半导体)"
+			(at 147.32 57.658 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "SM4007PL"
+			(at 149.86 57.658 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C64898"
+			(at 152.4 57.658 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 134.62 57.658 90)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "7d32d0b3-0a7f-4fac-a087-9013a9f97f89")
+		)
+		(pin "2"
+			(uuid "bce91635-5dc3-4435-9611-17a92553382c")
+		)
+		(instances
+			(project "snowman"
+				(path "/522efbc7-7d2b-4c4a-933b-93cf5182775c"
+					(reference "D2")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
 		(lib_id "Device:LED_45deg")
 		(at 57.15 114.3 90)
 		(mirror x)
@@ -23027,7 +24258,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 57.15 114.3 0)
 			(hide yes)
 			(show_name no)
@@ -23060,8 +24291,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 57.15 114.3 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 57.15 114.3 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -23120,7 +24362,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 57.15 167.64 0)
 			(hide yes)
 			(show_name no)
@@ -23153,8 +24395,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 57.15 167.64 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 57.15 167.64 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -23181,7 +24434,7 @@
 	)
 	(symbol
 		(lib_id "Device:C_Small")
-		(at 205.105 26.035 0)
+		(at 205.994 29.464 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -23191,7 +24444,7 @@
 		(dnp no)
 		(uuid "9bd0518e-c2de-4c78-b707-c3e0929a7df9")
 		(property "Reference" "C11"
-			(at 207.01 25.4 0)
+			(at 207.899 28.829 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -23202,7 +24455,7 @@
 			)
 		)
 		(property "Value" "1uF"
-			(at 207.01 27.305 0)
+			(at 207.899 30.734 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -23212,8 +24465,8 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Capacitor_SMD:C_0402_1005Metric"
-			(at 205.105 26.035 0)
+		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
+			(at 205.994 29.464 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -23224,7 +24477,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 205.105 26.035 0)
+			(at 205.994 29.464 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -23235,7 +24488,7 @@
 			)
 		)
 		(property "Description" "Unpolarized capacitor, small symbol"
-			(at 205.105 26.035 0)
+			(at 205.994 29.464 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -23245,8 +24498,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C52923"
-			(at 205.105 26.035 0)
+		(property "LCSC" "C15849"
+			(at 205.994 29.464 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 205.994 29.464 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -23348,6 +24612,17 @@
 				)
 			)
 		)
+		(property "LCSC Part" ""
+			(at 252.095 113.03 90)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "e8b09f92-e780-4f29-9f90-9d37e2038c19")
 		)
@@ -23397,7 +24672,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 48.26 158.75 0)
 			(hide yes)
 			(show_name no)
@@ -23430,8 +24705,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 48.26 158.75 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 48.26 158.75 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -23451,120 +24737,6 @@
 			(project "snowman"
 				(path "/522efbc7-7d2b-4c4a-933b-93cf5182775c"
 					(reference "D59")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Device:D")
-		(at 177.8 60.325 90)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "a04c2128-ab13-4165-b41f-49e48e43af6e")
-		(property "Reference" "D95"
-			(at 177.165 61.595 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right bottom)
-			)
-		)
-		(property "Value" "LL4148"
-			(at 177.165 59.055 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left bottom)
-			)
-		)
-		(property "Footprint" "Diode_SMD:D_MiniMELF"
-			(at 177.8 60.325 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 177.8 60.325 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Diode"
-			(at 177.8 60.325 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Sim.Device" "D"
-			(at 177.8 60.325 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Sim.Pins" "1=K 2=A"
-			(at 177.8 60.325 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "LCSC" "C435829"
-			(at 177.8 60.325 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "2"
-			(uuid "0f443197-ec66-4ce4-84a8-567b8933cd2f")
-		)
-		(pin "1"
-			(uuid "0548b265-368f-4fcd-a8ab-f0ff6ef468e2")
-		)
-		(instances
-			(project "snowman"
-				(path "/522efbc7-7d2b-4c4a-933b-93cf5182775c"
-					(reference "D95")
 					(unit 1)
 				)
 			)
@@ -23604,7 +24776,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 66.04 132.08 0)
 			(hide yes)
 			(show_name no)
@@ -23637,8 +24809,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 66.04 132.08 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 66.04 132.08 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -23666,7 +24849,7 @@
 	(symbol
 		(lib_name "C_Small_2")
 		(lib_id "Device:C_Small")
-		(at 179.705 26.035 0)
+		(at 178.054 28.956 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -23676,7 +24859,7 @@
 		(dnp no)
 		(uuid "a68748f3-52ad-47d4-a67e-63c1c92249d6")
 		(property "Reference" "C10"
-			(at 177.8 25.4 0)
+			(at 176.149 28.321 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -23687,7 +24870,7 @@
 			)
 		)
 		(property "Value" "1uF"
-			(at 177.8 27.305 0)
+			(at 176.149 30.226 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -23697,8 +24880,8 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "Capacitor_SMD:C_0402_1005Metric"
-			(at 179.705 26.035 0)
+		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
+			(at 178.054 28.956 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -23709,7 +24892,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 179.705 26.035 0)
+			(at 178.054 28.956 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -23720,7 +24903,7 @@
 			)
 		)
 		(property "Description" "Unpolarized capacitor, small symbol"
-			(at 179.705 26.035 0)
+			(at 178.054 28.956 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -23730,8 +24913,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C52923"
-			(at 179.705 26.035 0)
+		(property "LCSC" "C15849"
+			(at 178.054 28.956 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 178.054 28.956 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -23833,6 +25027,17 @@
 				)
 			)
 		)
+		(property "LCSC Part" ""
+			(at 123.825 187.96 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "2"
 			(uuid "b6fcf98c-2b84-4c00-81da-03e79e9cd35e")
 		)
@@ -23882,7 +25087,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 57.15 176.53 0)
 			(hide yes)
 			(show_name no)
@@ -23915,8 +25120,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 57.15 176.53 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 57.15 176.53 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -23975,7 +25191,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 101.6 149.86 0)
 			(hide yes)
 			(show_name no)
@@ -24008,8 +25224,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 101.6 149.86 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 101.6 149.86 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -24068,7 +25295,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 30.48 132.08 0)
 			(hide yes)
 			(show_name no)
@@ -24101,8 +25328,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 30.48 132.08 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 30.48 132.08 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -24241,7 +25479,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 101.6 114.3 0)
 			(hide yes)
 			(show_name no)
@@ -24274,8 +25512,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 101.6 114.3 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 101.6 114.3 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -24334,7 +25583,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 101.6 132.08 0)
 			(hide yes)
 			(show_name no)
@@ -24367,8 +25616,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 101.6 132.08 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 101.6 132.08 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -24427,7 +25687,7 @@
 				(justify right top)
 			)
 		)
-		(property "Footprint" "Capacitor_SMD:C_0402_1005Metric"
+		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
 			(at 222.25 71.755 0)
 			(hide yes)
 			(show_name no)
@@ -24460,7 +25720,18 @@
 				)
 			)
 		)
-		(property "LCSC" "C52923"
+		(property "LCSC" "C15849"
+			(at 222.25 71.755 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
 			(at 222.25 71.755 0)
 			(hide yes)
 			(show_name no)
@@ -24520,7 +25791,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 74.93 158.75 0)
 			(hide yes)
 			(show_name no)
@@ -24553,8 +25824,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 74.93 158.75 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 74.93 158.75 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -24613,7 +25895,7 @@
 				(justify right top)
 			)
 		)
-		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric_Pad1.08x0.95mm_HandSolder"
+		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
 			(at 246.38 71.755 0)
 			(hide yes)
 			(show_name no)
@@ -24646,7 +25928,18 @@
 				)
 			)
 		)
-		(property "LCSC" "C52923"
+		(property "LCSC" "C15849"
+			(at 246.38 71.755 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
 			(at 246.38 71.755 0)
 			(hide yes)
 			(show_name no)
@@ -24785,7 +26078,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 101.6 105.41 0)
 			(hide yes)
 			(show_name no)
@@ -24818,8 +26111,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 101.6 105.41 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 101.6 105.41 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -24920,6 +26224,17 @@
 				)
 			)
 		)
+		(property "LCSC Part" ""
+			(at 133.985 172.72 90)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "2"
 			(uuid "5f805f68-682b-402c-a514-062b0ca64184")
 		)
@@ -24969,7 +26284,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 74.93 176.53 0)
 			(hide yes)
 			(show_name no)
@@ -25002,8 +26317,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 74.93 176.53 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 74.93 176.53 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -25221,7 +26547,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 92.71 176.53 0)
 			(hide yes)
 			(show_name no)
@@ -25254,8 +26580,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 92.71 176.53 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 92.71 176.53 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -25357,6 +26694,17 @@
 				)
 			)
 		)
+		(property "LCSC Part" ""
+			(at 27.94 78.105 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "2"
 			(uuid "55a56bc6-a0db-4187-87b6-e167e1d08e0d")
 		)
@@ -25406,7 +26754,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 30.48 158.75 0)
 			(hide yes)
 			(show_name no)
@@ -25439,8 +26787,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 30.48 158.75 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 30.48 158.75 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -25460,120 +26819,6 @@
 			(project "snowman"
 				(path "/522efbc7-7d2b-4c4a-933b-93cf5182775c"
 					(reference "D57")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Device:D")
-		(at 162.56 60.325 90)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "c43e9034-b2ab-440e-b729-75601a79964f")
-		(property "Reference" "D94"
-			(at 161.925 61.595 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right bottom)
-			)
-		)
-		(property "Value" "LL4148"
-			(at 161.925 59.055 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left bottom)
-			)
-		)
-		(property "Footprint" "Diode_SMD:D_MiniMELF"
-			(at 162.56 60.325 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 162.56 60.325 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Diode"
-			(at 162.56 60.325 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Sim.Device" "D"
-			(at 162.56 60.325 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Sim.Pins" "1=K 2=A"
-			(at 162.56 60.325 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "LCSC" "C435829"
-			(at 162.56 60.325 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "2"
-			(uuid "d6d3417f-e053-4de1-9e6d-d7a20eb61619")
-		)
-		(pin "1"
-			(uuid "dbb35f28-9e24-4094-81a9-0ff72b7c51ba")
-		)
-		(instances
-			(project "snowman"
-				(path "/522efbc7-7d2b-4c4a-933b-93cf5182775c"
-					(reference "D94")
 					(unit 1)
 				)
 			)
@@ -25613,7 +26858,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 39.37 149.86 0)
 			(hide yes)
 			(show_name no)
@@ -25646,8 +26891,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 39.37 149.86 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 39.37 149.86 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -25706,7 +26962,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 57.15 149.86 0)
 			(hide yes)
 			(show_name no)
@@ -25739,8 +26995,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 57.15 149.86 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 57.15 149.86 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -25799,7 +27066,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 101.6 123.19 0)
 			(hide yes)
 			(show_name no)
@@ -25832,8 +27099,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 101.6 123.19 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 101.6 123.19 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -25892,7 +27170,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 66.04 158.75 0)
 			(hide yes)
 			(show_name no)
@@ -25925,8 +27203,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 66.04 158.75 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 66.04 158.75 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -26062,7 +27351,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 48.26 167.64 0)
 			(hide yes)
 			(show_name no)
@@ -26095,8 +27384,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 48.26 167.64 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 48.26 167.64 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -26155,7 +27455,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 83.82 176.53 0)
 			(hide yes)
 			(show_name no)
@@ -26188,8 +27488,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 83.82 176.53 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 83.82 176.53 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -26248,7 +27559,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 57.15 105.41 0)
 			(hide yes)
 			(show_name no)
@@ -26281,8 +27592,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 57.15 105.41 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 57.15 105.41 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -26341,7 +27663,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 92.71 149.86 0)
 			(hide yes)
 			(show_name no)
@@ -26374,8 +27696,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 92.71 149.86 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 92.71 149.86 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -26477,6 +27810,17 @@
 				)
 			)
 		)
+		(property "LCSC Part" ""
+			(at 257.81 105.41 90)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "0e14f67e-b190-43cb-8bdc-20bb46bf355a")
 		)
@@ -26494,8 +27838,8 @@
 	)
 	(symbol
 		(lib_id "power:VBUS")
-		(at 179.705 23.495 90)
-		(mirror x)
+		(at 178.054 22.606 0)
+		(mirror y)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -26505,7 +27849,7 @@
 		(dnp no)
 		(uuid "d4f7e62a-ab97-4ab0-84f6-5c6931479aaa")
 		(property "Reference" "#PWR07"
-			(at 183.515 23.495 0)
+			(at 178.054 26.416 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -26516,7 +27860,7 @@
 			)
 		)
 		(property "Value" "VBUS"
-			(at 177.165 23.4951 90)
+			(at 178.0539 20.066 90)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -26527,7 +27871,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 179.705 23.495 0)
+			(at 178.054 22.606 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -26538,7 +27882,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 179.705 23.495 0)
+			(at 178.054 22.606 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -26549,7 +27893,7 @@
 			)
 		)
 		(property "Description" "Power symbol creates a global label with name \"VBUS\""
-			(at 179.705 23.495 0)
+			(at 178.054 22.606 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -26648,6 +27992,17 @@
 				)
 			)
 		)
+		(property "LCSC Part" ""
+			(at 210.82 91.44 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "df93b147-d272-47ef-8a20-a5167a23846c")
 		)
@@ -26658,120 +28013,6 @@
 			(project "snowman"
 				(path "/522efbc7-7d2b-4c4a-933b-93cf5182775c"
 					(reference "C22")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Device:D")
-		(at 147.32 60.325 90)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "d6b2e589-6588-4bee-8931-0605e9ba534b")
-		(property "Reference" "D93"
-			(at 146.685 61.595 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right bottom)
-			)
-		)
-		(property "Value" "LL4148"
-			(at 146.685 59.055 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left bottom)
-			)
-		)
-		(property "Footprint" "Diode_SMD:D_MiniMELF"
-			(at 147.32 60.325 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 147.32 60.325 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Diode"
-			(at 147.32 60.325 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Sim.Device" "D"
-			(at 147.32 60.325 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Sim.Pins" "1=K 2=A"
-			(at 147.32 60.325 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "LCSC" "C435829"
-			(at 147.32 60.325 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "2"
-			(uuid "e3a01d66-290f-40f3-99b8-d63c3c683617")
-		)
-		(pin "1"
-			(uuid "c74f4ba5-8bd0-41d6-94c9-b70900947c86")
-		)
-		(instances
-			(project "snowman"
-				(path "/522efbc7-7d2b-4c4a-933b-93cf5182775c"
-					(reference "D93")
 					(unit 1)
 				)
 			)
@@ -26811,7 +28052,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 101.6 158.75 0)
 			(hide yes)
 			(show_name no)
@@ -26844,8 +28085,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 101.6 158.75 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 101.6 158.75 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -26938,6 +28190,17 @@
 			)
 		)
 		(property "LCSC" "C2927036"
+			(at 29.21 36.83 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
 			(at 29.21 36.83 0)
 			(hide yes)
 			(show_name no)
@@ -27042,7 +28305,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 83.82 140.97 0)
 			(hide yes)
 			(show_name no)
@@ -27075,8 +28338,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 83.82 140.97 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 83.82 140.97 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -27180,6 +28454,17 @@
 				)
 			)
 		)
+		(property "LCSC Part" ""
+			(at 147.32 71.755 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "ac62c991-ffcd-4b76-88c9-f3327937bba2")
 		)
@@ -27265,6 +28550,17 @@
 				)
 			)
 		)
+		(property "LCSC Part" ""
+			(at 176.53 118.11 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "0b08a6ad-6182-4201-afdc-8dbb2d81bc75")
 		)
@@ -27311,7 +28607,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 74.93 114.3 0)
 			(hide yes)
 			(show_name no)
@@ -27344,8 +28640,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 74.93 114.3 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 74.93 114.3 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -27404,7 +28711,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 83.82 123.19 0)
 			(hide yes)
 			(show_name no)
@@ -27437,8 +28744,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 83.82 123.19 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 83.82 123.19 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -27531,6 +28849,17 @@
 			)
 		)
 		(property "LCSC" "C7437027"
+			(at 213.995 128.27 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
 			(at 213.995 128.27 0)
 			(hide yes)
 			(show_name no)
@@ -27638,120 +28967,6 @@
 		)
 	)
 	(symbol
-		(lib_id "Device:D")
-		(at 193.04 60.325 90)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "e416c904-0257-4f95-b878-50d5d818cd4f")
-		(property "Reference" "D96"
-			(at 192.405 61.595 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right bottom)
-			)
-		)
-		(property "Value" "LL4148"
-			(at 192.405 59.055 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left bottom)
-			)
-		)
-		(property "Footprint" "Diode_SMD:D_MiniMELF"
-			(at 193.04 60.325 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 193.04 60.325 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Diode"
-			(at 193.04 60.325 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Sim.Device" "D"
-			(at 193.04 60.325 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Sim.Pins" "1=K 2=A"
-			(at 193.04 60.325 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "LCSC" "C435829"
-			(at 193.04 60.325 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "2"
-			(uuid "977a9699-9971-4cb6-a0f8-c8da86ba9237")
-		)
-		(pin "1"
-			(uuid "6de27168-4b8b-4648-b854-ea06b6ff3279")
-		)
-		(instances
-			(project "snowman"
-				(path "/522efbc7-7d2b-4c4a-933b-93cf5182775c"
-					(reference "D96")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
 		(lib_name "C_Small_8")
 		(lib_id "Device:C_Small")
 		(at 238.125 71.755 0)
@@ -27785,7 +29000,7 @@
 				(justify right top)
 			)
 		)
-		(property "Footprint" "Capacitor_SMD:C_0402_1005Metric"
+		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
 			(at 238.125 71.755 0)
 			(hide yes)
 			(show_name no)
@@ -27818,7 +29033,18 @@
 				)
 			)
 		)
-		(property "LCSC" "C52923"
+		(property "LCSC" "C15849"
+			(at 238.125 71.755 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
 			(at 238.125 71.755 0)
 			(hide yes)
 			(show_name no)
@@ -27922,6 +29148,17 @@
 				)
 			)
 		)
+		(property "LCSC Part" ""
+			(at 252.095 110.49 90)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "c1e905cb-951c-4c04-b0d9-e086268a7b52")
 		)
@@ -27971,7 +29208,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 66.04 149.86 0)
 			(hide yes)
 			(show_name no)
@@ -28004,8 +29241,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 66.04 149.86 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 66.04 149.86 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -28064,7 +29312,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 39.37 132.08 0)
 			(hide yes)
 			(show_name no)
@@ -28097,8 +29345,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 39.37 132.08 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 39.37 132.08 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -28157,7 +29416,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 83.82 167.64 0)
 			(hide yes)
 			(show_name no)
@@ -28190,8 +29449,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 83.82 167.64 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 83.82 167.64 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -28330,7 +29600,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 83.82 105.41 0)
 			(hide yes)
 			(show_name no)
@@ -28363,8 +29633,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 83.82 105.41 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 83.82 105.41 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -28423,7 +29704,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 66.04 176.53 0)
 			(hide yes)
 			(show_name no)
@@ -28456,8 +29737,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 66.04 176.53 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 66.04 176.53 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -28516,7 +29808,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "christmas-card:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
+		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
 			(at 110.49 132.08 0)
 			(hide yes)
 			(show_name no)
@@ -28549,8 +29841,19 @@
 				)
 			)
 		)
-		(property "LCSC" "C2290"
+		(property "LCSC" "C965810"
 			(at 110.49 132.08 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 110.49 132.08 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -28609,7 +29912,7 @@
 				(justify right top)
 			)
 		)
-		(property "Footprint" "Capacitor_SMD:C_0402_1005Metric"
+		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
 			(at 233.045 71.755 0)
 			(hide yes)
 			(show_name no)
@@ -28642,7 +29945,18 @@
 				)
 			)
 		)
-		(property "LCSC" "C52923"
+		(property "LCSC" "C15849"
+			(at 233.045 71.755 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
 			(at 233.045 71.755 0)
 			(hide yes)
 			(show_name no)
@@ -28747,6 +30061,17 @@
 				)
 			)
 		)
+		(property "LCSC Part" ""
+			(at 208.28 71.755 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "f31438c1-f80f-4865-816c-204d2b11109d")
 		)
@@ -28832,6 +30157,17 @@
 				)
 			)
 		)
+		(property "LCSC Part" ""
+			(at 176.53 130.81 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "d06a79cd-5807-4aad-9c15-51e516f2eafd")
 		)
@@ -28899,6 +30235,17 @@
 			)
 		)
 		(property "Description" ""
+			(at 176.53 128.27 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
 			(at 176.53 128.27 0)
 			(hide yes)
 			(show_name no)
@@ -28999,6 +30346,17 @@
 				)
 			)
 		)
+		(property "LCSC Part" ""
+			(at 252.095 107.95 90)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "2c5a81fb-d1e2-40a3-bdf2-bb10eaf43a1d")
 		)
@@ -29068,6 +30426,17 @@
 			)
 		)
 		(property "Description" ""
+			(at 176.53 115.57 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
 			(at 176.53 115.57 0)
 			(hide yes)
 			(show_name no)
@@ -29245,6 +30614,17 @@
 				)
 			)
 		)
+		(property "LCSC Part" ""
+			(at 48.26 87.63 90)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "2"
 			(uuid "6b03602f-3459-40bb-8a48-32fca4dbf5b0")
 		)
@@ -29327,6 +30707,17 @@
 		)
 		(property "LCSC" "C2909320"
 			(at 75.565 83.82 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC Part" ""
+			(at 75.565 83.82 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
