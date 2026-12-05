@@ -13768,7 +13768,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 110.49 114.3 0)
 			(hide yes)
 			(show_name no)
@@ -14052,7 +14052,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 30.48 176.53 0)
 			(hide yes)
 			(show_name no)
@@ -14267,7 +14267,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 92.71 132.08 0)
 			(hide yes)
 			(show_name no)
@@ -14529,7 +14529,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 48.26 132.08 0)
 			(hide yes)
 			(show_name no)
@@ -14815,7 +14815,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 74.93 132.08 0)
 			(hide yes)
 			(show_name no)
@@ -15500,7 +15500,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 110.49 167.64 0)
 			(hide yes)
 			(show_name no)
@@ -15850,7 +15850,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 110.49 123.19 0)
 			(hide yes)
 			(show_name no)
@@ -16138,7 +16138,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 92.71 114.3 0)
 			(hide yes)
 			(show_name no)
@@ -16242,7 +16242,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 66.04 105.41 0)
 			(hide yes)
 			(show_name no)
@@ -16346,7 +16346,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 101.6 185.42 0)
 			(hide yes)
 			(show_name no)
@@ -16450,7 +16450,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 30.48 140.97 0)
 			(hide yes)
 			(show_name no)
@@ -16554,7 +16554,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 30.48 149.86 0)
 			(hide yes)
 			(show_name no)
@@ -16658,7 +16658,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 30.48 123.19 0)
 			(hide yes)
 			(show_name no)
@@ -16974,7 +16974,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 39.37 176.53 0)
 			(hide yes)
 			(show_name no)
@@ -17078,7 +17078,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 110.49 140.97 0)
 			(hide yes)
 			(show_name no)
@@ -17182,7 +17182,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 101.6 140.97 0)
 			(hide yes)
 			(show_name no)
@@ -17613,7 +17613,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 48.26 105.41 0)
 			(hide yes)
 			(show_name no)
@@ -17921,7 +17921,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 39.37 140.97 0)
 			(hide yes)
 			(show_name no)
@@ -18130,7 +18130,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 30.48 167.64 0)
 			(hide yes)
 			(show_name no)
@@ -18404,7 +18404,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 74.93 167.64 0)
 			(hide yes)
 			(show_name no)
@@ -18728,7 +18728,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 74.93 123.19 0)
 			(hide yes)
 			(show_name no)
@@ -18832,7 +18832,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 92.71 123.19 0)
 			(hide yes)
 			(show_name no)
@@ -18936,7 +18936,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 74.93 140.97 0)
 			(hide yes)
 			(show_name no)
@@ -19040,7 +19040,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 48.26 114.3 0)
 			(hide yes)
 			(show_name no)
@@ -19380,7 +19380,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 30.48 114.3 0)
 			(hide yes)
 			(show_name no)
@@ -19587,7 +19587,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 30.48 185.42 0)
 			(hide yes)
 			(show_name no)
@@ -19691,7 +19691,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 57.15 140.97 0)
 			(hide yes)
 			(show_name no)
@@ -19795,7 +19795,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 74.93 105.41 0)
 			(hide yes)
 			(show_name no)
@@ -19899,7 +19899,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 57.15 158.75 0)
 			(hide yes)
 			(show_name no)
@@ -20186,7 +20186,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 110.49 149.86 0)
 			(hide yes)
 			(show_name no)
@@ -20290,7 +20290,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 83.82 132.08 0)
 			(hide yes)
 			(show_name no)
@@ -20394,7 +20394,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 92.71 105.41 0)
 			(hide yes)
 			(show_name no)
@@ -20575,7 +20575,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 66.04 123.19 0)
 			(hide yes)
 			(show_name no)
@@ -20679,7 +20679,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 110.49 158.75 0)
 			(hide yes)
 			(show_name no)
@@ -21067,7 +21067,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 110.49 105.41 0)
 			(hide yes)
 			(show_name no)
@@ -21661,7 +21661,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 39.37 158.75 0)
 			(hide yes)
 			(show_name no)
@@ -21765,7 +21765,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 39.37 123.19 0)
 			(hide yes)
 			(show_name no)
@@ -22052,7 +22052,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 39.37 167.64 0)
 			(hide yes)
 			(show_name no)
@@ -22234,7 +22234,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 66.04 114.3 0)
 			(hide yes)
 			(show_name no)
@@ -22338,7 +22338,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 83.82 114.3 0)
 			(hide yes)
 			(show_name no)
@@ -22599,7 +22599,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 110.49 176.53 0)
 			(hide yes)
 			(show_name no)
@@ -22807,7 +22807,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 92.71 158.75 0)
 			(hide yes)
 			(show_name no)
@@ -22911,7 +22911,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 101.6 167.64 0)
 			(hide yes)
 			(show_name no)
@@ -23015,7 +23015,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 66.04 167.64 0)
 			(hide yes)
 			(show_name no)
@@ -23119,7 +23119,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 48.26 176.53 0)
 			(hide yes)
 			(show_name no)
@@ -23223,7 +23223,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 57.15 123.19 0)
 			(hide yes)
 			(show_name no)
@@ -23327,7 +23327,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 83.82 149.86 0)
 			(hide yes)
 			(show_name no)
@@ -23431,7 +23431,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 48.26 140.97 0)
 			(hide yes)
 			(show_name no)
@@ -23535,7 +23535,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 48.26 149.86 0)
 			(hide yes)
 			(show_name no)
@@ -23639,7 +23639,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 39.37 105.41 0)
 			(hide yes)
 			(show_name no)
@@ -23846,7 +23846,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 92.71 140.97 0)
 			(hide yes)
 			(show_name no)
@@ -24258,7 +24258,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 57.15 114.3 0)
 			(hide yes)
 			(show_name no)
@@ -24362,7 +24362,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 57.15 167.64 0)
 			(hide yes)
 			(show_name no)
@@ -24672,7 +24672,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 48.26 158.75 0)
 			(hide yes)
 			(show_name no)
@@ -24776,7 +24776,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 66.04 132.08 0)
 			(hide yes)
 			(show_name no)
@@ -25087,7 +25087,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 57.15 176.53 0)
 			(hide yes)
 			(show_name no)
@@ -25191,7 +25191,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 101.6 149.86 0)
 			(hide yes)
 			(show_name no)
@@ -25295,7 +25295,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 30.48 132.08 0)
 			(hide yes)
 			(show_name no)
@@ -25479,7 +25479,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 101.6 114.3 0)
 			(hide yes)
 			(show_name no)
@@ -25583,7 +25583,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 101.6 132.08 0)
 			(hide yes)
 			(show_name no)
@@ -25791,7 +25791,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 74.93 158.75 0)
 			(hide yes)
 			(show_name no)
@@ -26078,7 +26078,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 101.6 105.41 0)
 			(hide yes)
 			(show_name no)
@@ -26284,7 +26284,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 74.93 176.53 0)
 			(hide yes)
 			(show_name no)
@@ -26547,7 +26547,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 92.71 176.53 0)
 			(hide yes)
 			(show_name no)
@@ -26754,7 +26754,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 30.48 158.75 0)
 			(hide yes)
 			(show_name no)
@@ -26858,7 +26858,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 39.37 149.86 0)
 			(hide yes)
 			(show_name no)
@@ -26962,7 +26962,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 57.15 149.86 0)
 			(hide yes)
 			(show_name no)
@@ -27066,7 +27066,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 101.6 123.19 0)
 			(hide yes)
 			(show_name no)
@@ -27170,7 +27170,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 66.04 158.75 0)
 			(hide yes)
 			(show_name no)
@@ -27351,7 +27351,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 48.26 167.64 0)
 			(hide yes)
 			(show_name no)
@@ -27455,7 +27455,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 83.82 176.53 0)
 			(hide yes)
 			(show_name no)
@@ -27559,7 +27559,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 57.15 105.41 0)
 			(hide yes)
 			(show_name no)
@@ -27663,7 +27663,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 92.71 149.86 0)
 			(hide yes)
 			(show_name no)
@@ -28052,7 +28052,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 101.6 158.75 0)
 			(hide yes)
 			(show_name no)
@@ -28305,7 +28305,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 83.82 140.97 0)
 			(hide yes)
 			(show_name no)
@@ -28607,7 +28607,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 74.93 114.3 0)
 			(hide yes)
 			(show_name no)
@@ -28711,7 +28711,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 83.82 123.19 0)
 			(hide yes)
 			(show_name no)
@@ -29208,7 +29208,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 66.04 149.86 0)
 			(hide yes)
 			(show_name no)
@@ -29312,7 +29312,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 39.37 132.08 0)
 			(hide yes)
 			(show_name no)
@@ -29416,7 +29416,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 83.82 167.64 0)
 			(hide yes)
 			(show_name no)
@@ -29600,7 +29600,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 83.82 105.41 0)
 			(hide yes)
 			(show_name no)
@@ -29704,7 +29704,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 66.04 176.53 0)
 			(hide yes)
 			(show_name no)
@@ -29808,7 +29808,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_0603_1608Metric"
+		(property "Footprint" "christmas-card:LED_0603_1608Metric"
 			(at 110.49 132.08 0)
 			(hide yes)
 			(show_name no)
