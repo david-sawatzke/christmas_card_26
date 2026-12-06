@@ -233,9 +233,11 @@ async fn echo<'d, T: Instance + 'd, const NR_EP: usize, const SIZE: usize>(
 }
 
 #[panic_handler]
-fn panic(_info: &core::panic::PanicInfo) -> ! {
-    // ~10 kB
-    // println!("panic: {}", _info);
-    // TODO disable pioc & it's io mapping to enable debugger access again
+fn panic(info: &core::panic::PanicInfo) -> ! {
+    if let Some(loc) = info.location() {
+        log::error!("Panic {}:{}", loc.file(), loc.line());
+    } else {
+        log::error!("Panic");
+    }
     loop {}
 }
