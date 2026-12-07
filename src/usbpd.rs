@@ -1,17 +1,19 @@
 use ch32_hal as hal;
 use ch32_hal::Peri;
 use ch32_hal::pac::USBPD;
+use ch32_hal::pac::usbpd::vals::PortCcCe;
 use ch32_hal::peripherals::{PC14, PC15};
-use ch32_hal::println;
 use ch32_hal::usbpd::{Error as UsbpdError, InterruptHandler, Sop, UsbPdPhy};
 use ch32_hal::{bind_interrupts, peripherals};
-use embassy_executor::Spawner;
+use core::fmt::Write;
 use embassy_sync::blocking_mutex::raw::CriticalSectionRawMutex;
-use embassy_sync::mutex::Mutex;
 use embassy_sync::signal::Signal;
+use embassy_sync::watch::Watch;
 use embassy_time::Timer;
 use usbpd::protocol_layer::message::data::request::{self, CurrentRequest, VoltageRequest};
-use usbpd::protocol_layer::message::data::source_capabilities::SourceCapabilities;
+use usbpd::protocol_layer::message::data::source_capabilities::{
+    Augmented, PowerDataObject, SourceCapabilities,
+};
 use usbpd::sink::device_policy_manager::{DevicePolicyManager, Event};
 use usbpd::sink::policy_engine::Sink;
 use usbpd::timers::Timer as SinkTimer;
@@ -20,57 +22,99 @@ use usbpd_traits::Driver as SinkDriver;
 
 type MutexType = CriticalSectionRawMutex;
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum PdoSummary {
+    Fixed { mv: u16, ma: u16 },
+    Pps { min_mv: u16, max_mv: u16, ma: u16 },
+}
+
+#[derive(Clone, PartialEq, Eq)]
+pub enum PdStatus {
+    Negotiating,
+    Legacy5V,
+    Ready(heapless::Vec<PdoSummary, 7>),
+}
+
+pub static PD_STATUS: Watch<MutexType, PdStatus, 1> = Watch::new_with(PdStatus::Negotiating);
+
+fn publish_status(status: PdStatus) {
+    PD_STATUS.sender().send_if_modified(|cur| {
+        if cur.as_ref() != Some(&status) {
+            *cur = Some(status.clone());
+            true
+        } else {
+            false
+        }
+    });
+}
+
+impl PdStatus {
+    pub fn from_source_capabilities(caps: &SourceCapabilities) -> Self {
+        let mut pdos = heapless::Vec::new();
+        for pdo in caps.pdos() {
+            let summary = match pdo {
+                PowerDataObject::FixedSupply(fixed) => Some(PdoSummary::Fixed {
+                    mv: fixed.voltage().get_mv() as u16,
+                    ma: fixed.max_current().get_ma() as u16,
+                }),
+                PowerDataObject::Augmented(Augmented::Spr(pps)) => Some(PdoSummary::Pps {
+                    min_mv: pps.min_voltage().get_mv() as u16,
+                    max_mv: pps.max_voltage().get_mv() as u16,
+                    ma: pps.max_current().get_ma() as u16,
+                }),
+                _ => None,
+            };
+            if let Some(s) = summary {
+                pdos.push(s).ok();
+            }
+        }
+        Self::Ready(pdos)
+    }
+}
+
+/// Format PD status/capabilities into a text summary
+pub fn format_pd_summary(status: &PdStatus) -> heapless::String<75> {
+    let mut out = heapless::String::new();
+    let pdos = match status {
+        PdStatus::Negotiating => {
+            out.push_str("PD: negotiating").ok();
+            return out;
+        }
+        PdStatus::Legacy5V => {
+            out.push_str("PD: none (5000mV)").ok();
+            return out;
+        }
+        PdStatus::Ready(pdos) if pdos.is_empty() => {
+            out.push_str("PD: empty").ok();
+            return out;
+        }
+        PdStatus::Ready(pdos) => pdos,
+    };
+
+    for (i, pdo) in pdos.iter().enumerate() {
+        let prev_len = out.len();
+        let sep = if i == 0 { "" } else { " " };
+        let res = match pdo {
+            PdoSummary::Fixed { mv, ma } => write!(out, "{sep}{mv}mV/{ma}mA"),
+            PdoSummary::Pps { min_mv, max_mv, ma } => {
+                write!(out, "{sep}PPS:{min_mv}-{max_mv}mV/{ma}mA")
+            }
+        };
+        if res.is_err() {
+            out.truncate(prev_len);
+            break;
+        }
+    }
+    out
+}
+
 bind_interrupts!(
     struct Irq {
         USBPD => InterruptHandler<peripherals::USBPD>;
     }
 );
 
-pub struct AvailablePower {
-    pub power: u32, // In mV
-}
-
-fn print_source_capability(
-    pdo: &usbpd::protocol_layer::message::data::source_capabilities::PowerDataObject,
-) {
-    match pdo {
-        usbpd::protocol_layer::message::data::source_capabilities::PowerDataObject::FixedSupply(fixed) => {
-            log::info!(
-                "PDO: Fixed - {} mV, {} mA",
-                fixed.voltage().get_mv(),
-                fixed.max_current().get_ma()
-            );
-        }
-        usbpd::protocol_layer::message::data::source_capabilities::PowerDataObject::VariableSupply(variable) => {
-            log::info!(
-                "PDO: Variable - {}-{} mV, {} mA",
-                variable.min_voltage().get_mv(),
-                variable.max_voltage().get_mv(),
-                variable.max_current().get_ma()
-            );
-        }
-        usbpd::protocol_layer::message::data::source_capabilities::PowerDataObject::Augmented(augmented) => {
-            match augmented {
-                usbpd::protocol_layer::message::data::source_capabilities::Augmented::Spr(pps) => {
-                    log::info!(
-                        "PDO: PPS - {}-{} mV, {} mA",
-                        pps.min_voltage().get_mv(),
-                        pps.max_voltage().get_mv(),
-                        pps.max_current().get_ma()
-                    );
-                }
-                _ => {
-                    log::info!("PDO: Augmented - Other");
-                }
-            }
-        }
-        _ => {
-            log::info!("PDO: Other");
-        }
-    }
-}
-
-struct EmbassySinkTimer {}
+struct EmbassySinkTimer;
 
 impl SinkTimer for EmbassySinkTimer {
     async fn after_millis(milliseconds: u64) {
@@ -82,12 +126,6 @@ struct UsbpdSinkDriver<'d> {
     usbpd: UsbPdPhy<'d, peripherals::USBPD, hal::mode::Async>,
 }
 
-impl<'d> UsbpdSinkDriver<'d> {
-    fn new(usbpd: UsbPdPhy<'d, peripherals::USBPD, hal::mode::Async>) -> Self {
-        Self { usbpd }
-    }
-}
-
 impl SinkDriver for UsbpdSinkDriver<'_> {
     async fn wait_for_vbus(&mut self) {
         // The sink policy engine is only running when attached. Therefore VBus is present.
@@ -97,11 +135,8 @@ impl SinkDriver for UsbpdSinkDriver<'_> {
         match self.usbpd.receive(buffer).await {
             Ok((Sop::Sop, size)) => Ok(size),
             Ok(_) => Err(usbpd_traits::DriverRxError::Discarded),
-            Err(e) => match e {
-                UsbpdError::HardReset => Err(usbpd_traits::DriverRxError::HardReset),
-                UsbpdError::Rejected => Err(usbpd_traits::DriverRxError::Discarded),
-                _ => Err(usbpd_traits::DriverRxError::Discarded),
-            },
+            Err(UsbpdError::HardReset) => Err(usbpd_traits::DriverRxError::HardReset),
+            Err(_) => Err(usbpd_traits::DriverRxError::Discarded),
         }
     }
 
@@ -120,53 +155,43 @@ impl SinkDriver for UsbpdSinkDriver<'_> {
     }
 }
 
-struct Device<'a> {
-    // One channel to send new voltage requests to the DevicePolicyManager
-    voltage_request: &'a Signal<MutexType, u32>,
-    // One channel to contain the PSU features
-    // TODO availablepower is wrong and not useful
-    capabilities: &'a Mutex<MutexType, Option<AvailablePower>>, // pub source_capabilites: Signal</*mutex*/, /*todo*/>,
+fn build_voltage_request(
+    volt_mv: u32,
+    source_capabilities: &SourceCapabilities,
+) -> Option<request::PowerSource> {
+    let potential = ElectricPotential::new_mv(volt_mv);
+    request::PowerSource::new_pps(CurrentRequest::Highest, potential, source_capabilities)
+        .or_else(|_| {
+            request::PowerSource::new_fixed(
+                CurrentRequest::Highest,
+                VoltageRequest::Specific(potential),
+                source_capabilities,
+            )
+        })
+        .ok()
+}
 
-                                                                // TODO is this correct here? One mutex field containing the current state
+struct Device<'a> {
+    voltage_request: &'a Signal<MutexType, u32>,
 }
 
 impl DevicePolicyManager for Device<'_> {
     async fn request(&mut self, source_capabilities: &SourceCapabilities) -> request::PowerSource {
+        publish_status(PdStatus::from_source_capabilities(source_capabilities));
         request::PowerSource::new_fixed(
-            request::CurrentRequest::Highest,
-            request::VoltageRequest::Safe5V,
+            CurrentRequest::Highest,
+            VoltageRequest::Safe5V,
             source_capabilities,
         )
         .unwrap()
     }
 
     async fn get_event(&mut self, source_capabilities: &SourceCapabilities) -> Event {
-        println!("DevicePolicyManager: Waiting for events...");
-        // for (_, pdo) in source_capabilities.pdos().iter().enumerate() {
-        // print_source_capability(pdo);
-        // }
         let volt = self.voltage_request.wait().await;
-        let potential = ElectricPotential::new_mv(volt);
-
-        let power_request =
-            if request::PowerSource::find_augmented_pdo(source_capabilities, potential).is_some() {
-                request::PowerSource::new_pps(
-                    request::CurrentRequest::Highest,
-                    potential,
-                    source_capabilities,
-                )
-            } else {
-                request::PowerSource::new_fixed(
-                    request::CurrentRequest::Highest,
-                    request::VoltageRequest::Specific(potential),
-                    source_capabilities,
-                )
-            };
-
-        match power_request {
-            Ok(power_source) => Event::RequestPower(power_source),
-            Err(e) => {
-                // TODO what do we do here?
+        match build_voltage_request(volt, source_capabilities) {
+            Some(power_source) => Event::RequestPower(power_source),
+            None => {
+                log::warn!("Unsupported PD voltage request: {} mV", volt);
                 Event::None
             }
         }
@@ -177,26 +202,28 @@ pub async fn pd_engine(
     usbpd: Peri<'static, hal::peripherals::USBPD>,
     pc14: Peri<'static, PC14>,
     pc15: Peri<'static, PC15>,
-
     voltage_request: &Signal<MutexType, u32>,
-    capabilities: &Mutex<MutexType, Option<AvailablePower>>,
 ) {
-    let mut phy = UsbPdPhy::new_async(usbpd, pc14, pc15, Irq);
-    if phy.detect_cc().is_err() {
-        // Note that we're running on 5V somewhere
-        return;
+    let phy = UsbPdPhy::new_async(usbpd, pc14, pc15, Irq);
+    while phy.detect_cc().is_err() {
+        publish_status(PdStatus::Legacy5V);
+        log::info!("No CC detected (5V fallback)");
+        Timer::after_millis(200).await;
     }
+    publish_status(PdStatus::Negotiating);
 
-    let device = Device {
-        voltage_request,
-        capabilities,
-    };
-    let driver = UsbpdSinkDriver::new(phy);
+    // Restore comparator threshold to 0.66V (detect_cc leaves it at 0.22V)
+    // TODO should probably be fixed upstream?
+    USBPD.port_cc1().modify(|w| w.set_cc_ce(PortCcCe::V0_66));
+    USBPD.port_cc2().modify(|w| w.set_cc_ce(PortCcCe::V0_66));
+
+    let driver = UsbpdSinkDriver { usbpd: phy };
+    let device = Device { voltage_request };
     let mut sink: Sink<_, EmbassySinkTimer, _> = Sink::new(driver, device);
-    println!("Starting USB-PD sink policy engine...");
-    let _ = sink.run().await;
-    println!("Sink policy engine exited unexpectedly");
+    log::info!("Starting USB-PD sink policy engine...");
     loop {
-        Timer::after_millis(1000).await;
+        let _ = sink.run().await;
+        publish_status(PdStatus::Legacy5V);
+        Timer::after_secs(2).await;
     }
 }
