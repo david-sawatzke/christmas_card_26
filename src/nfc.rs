@@ -5,58 +5,149 @@
 
 use crate::pioc::{
     NFC_READ_CRC_OFFSET, NFC_REPLY_TABLE_OFFSET, NFC_TAG_PAD_SIZE, NFC_TAG_STORAGE_OFFSET,
-    NFC_TAG_STORAGE_SIZE, Pioc,
+    NFC_TAG_STORAGE_SIZE, PIOC_SRAM_SIZE, Pioc,
 };
 use ch32_hal::pac;
+use core::cell::RefCell;
+use embassy_futures::select::select;
+use embassy_sync::blocking_mutex::Mutex;
 use embassy_sync::blocking_mutex::raw::CriticalSectionRawMutex;
-use embassy_sync::channel::Channel;
+use embassy_sync::signal::Signal;
+use embassy_time::{Duration, Instant, Timer};
 
-/// Queue delivering NFC write events from the PIOC IRQ handler to async tasks.
-pub static NFC_WRITE_EVENTS: Channel<CriticalSectionRawMutex, NfcEvent, 8> = Channel::new();
+const WRITE_DEBOUNCE: Duration = Duration::from_millis(60);
 
-/// Default 7-byte UID for the emulated tag
-pub const DEFAULT_UID: [u8; 7] = [0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77];
+const BLOCK_SIZE: usize = 4;
+const TOTAL_BLOCK_COUNT: usize = NFC_TAG_STORAGE_SIZE / BLOCK_SIZE;
+const USER_START_BLOCK: u8 = 4;
+const USER_STORAGE_OFFSET: usize = (USER_START_BLOCK as usize) * BLOCK_SIZE;
+const USER_STORAGE_SIZE: usize = NFC_TAG_STORAGE_SIZE - USER_STORAGE_OFFSET;
+const USER_BLOCK_COUNT: usize = USER_STORAGE_SIZE / BLOCK_SIZE;
 
-/// ISO 14443-A Cascade Tag
-pub const CASCADE_TAG: u8 = 0x88;
+const DEFAULT_UID: [u8; 7] = [0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77];
+const CASCADE_TAG: u8 = 0x88;
 
 /// Standard Capability Container (CC) for NFC Type 2 Tag:
 /// - Byte 0: Magic byte (0xE1 = NFC Forum)
 /// - Byte 1: Version (0x10 = Version 1.0)
 /// - Byte 2: Tag size (0x0E = 112 bytes available for user data, Blocks 4..31 = 14 * 8 bytes)
 /// - Byte 3: Read/Write access (0x00 = Read & Write allowed)
-pub const DEFAULT_CAPABILITY_CONTAINER: [u8; 4] = [0xE1, 0x10, 0x0E, 0x00];
+const DEFAULT_CAPABILITY_CONTAINER: [u8; 4] = [0xE1, 0x10, 0x0E, 0x00];
 
-/// NDEF TLV Types
-pub const TLV_NDEF_MESSAGE: u8 = 0x03;
-pub const TLV_TERMINATOR: u8 = 0xFE;
+const TLV_NULL: u8 = 0x00;
+const TLV_NDEF_MESSAGE: u8 = 0x03;
+const TLV_TERMINATOR: u8 = 0xFE;
+
+const NDEF_FLAG_MB: u8 = 0x80;
+const NDEF_FLAG_ME: u8 = 0x40;
+const NDEF_FLAG_CF: u8 = 0x20;
+const NDEF_FLAG_SR: u8 = 0x10;
+const NDEF_FLAG_IL: u8 = 0x08;
+const NDEF_TNF_MASK: u8 = 0x07;
+const NDEF_TNF_WELL_KNOWN: u8 = 0x01;
+
+struct IsrWriteState {
+    buf: [u8; USER_STORAGE_SIZE],
+    written_mask: u32,
+    last_write: Option<Instant>,
+}
+
+impl IsrWriteState {
+    const fn new() -> Self {
+        Self {
+            buf: [0u8; USER_STORAGE_SIZE],
+            written_mask: 0,
+            last_write: None,
+        }
+    }
+
+    fn reset(&mut self) {
+        self.written_mask = 0;
+        self.last_write = None;
+    }
+
+    fn contiguous_bytes(&self) -> &[u8] {
+        let blocks = (self.written_mask.trailing_ones() as usize).min(USER_BLOCK_COUNT);
+        &self.buf[..blocks * BLOCK_SIZE]
+    }
+
+    fn record_block(&mut self, block: u8, data: [u8; BLOCK_SIZE], now: Instant) -> bool {
+        let Some(rel_block) = block.checked_sub(USER_START_BLOCK).map(usize::from) else {
+            return false;
+        };
+        if rel_block >= USER_BLOCK_COUNT {
+            return false;
+        }
+
+        // Pattern A writers clear NDEF TLV length to 0 in Block 4 at the start of a write;
+        // reset any stale state even if two transactions arrive within WRITE_DEBOUNCE.
+        if rel_block == 0 && data[0] == TLV_NDEF_MESSAGE && data[1] == 0 {
+            self.written_mask = 0;
+        }
+
+        let offset = rel_block * BLOCK_SIZE;
+        self.buf[offset..offset + BLOCK_SIZE].copy_from_slice(&data);
+        self.written_mask |= 1u32 << rel_block;
+        self.last_write = Some(now);
+        true
+    }
+}
+
+static NFC_WRITE_STATE: Mutex<CriticalSectionRawMutex, RefCell<IsrWriteState>> =
+    Mutex::new(RefCell::new(IsrWriteState::new()));
+static NFC_WRITE_SIGNAL: Signal<CriticalSectionRawMutex, ()> = Signal::new();
+
+/// Supported NDEF record payloads for Type 2 Tag initialization and updates.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NdefRecord<'a> {
+    /// Well-Known URI record
+    Uri(&'a str),
+    /// Well-Known UTF-8 English (`"en"`) Text record.
+    Text(&'a str),
+}
+
+/// Service the PIOC hardware interrupt, writing valid user blocks directly into `NFC_WRITE_STATE`
+/// without modifying PIOC tag storage, and signal write activity to wake the debounce waiter.
+pub fn handle_pioc_interrupt() {
+    let pioc = Pioc::new(pac::PIOC);
+    critical_section::with(|cs| {
+        if !pioc.has_interrupt() {
+            return;
+        }
+
+        let (block, data) = pioc.read_mailbox_write();
+        pioc.clear_interrupt();
+
+        let mut state = NFC_WRITE_STATE.borrow(cs).borrow_mut();
+        if state.record_block(block, data, Instant::now()) {
+            NFC_WRITE_SIGNAL.signal(());
+        }
+    });
+}
 
 /// ISO 14443-A CRC-16 (ITU-V.41, preset 0x6363, reflected poly 0x8408).
-pub fn crc14443a(data: &[u8]) -> [u8; 2] {
+fn crc14443a(data: &[u8]) -> [u8; 2] {
     let mut crc: u16 = 0x6363;
     for &b in data {
         crc ^= b as u16;
         for _ in 0..8 {
-            if (crc & 1) != 0 {
-                crc = (crc >> 1) ^ 0x8408;
+            crc = if (crc & 1) != 0 {
+                (crc >> 1) ^ 0x8408
             } else {
-                crc >>= 1;
-            }
+                crc >> 1
+            };
         }
     }
-    [(crc & 0xFF) as u8, (crc >> 8) as u8]
+    crc.to_le_bytes()
 }
 
-/// Recompute precomputed READ(b) CRC-16 entries in PIOC SRAM for `first_block..=last_block`.
-/// Caller must keep PIOC paused.
-fn update_read_crcs_unchecked(pioc: &Pioc, first_block: u8, last_block: u8) {
-    let mut window = [0u8; 16];
-    let end = last_block.min(31);
-    for b in first_block..=end {
-        let addr = (b as usize) * 4;
-        pioc.read_sram_unchecked(NFC_TAG_STORAGE_OFFSET + addr, &mut window);
-        let crc = crc14443a(&window);
-        pioc.write_sram_unchecked(NFC_READ_CRC_OFFSET + (b as usize) * 2, &crc);
+/// Recompute all precomputed `READ(b)` CRC-16 entries in PIOC SRAM.
+fn update_read_crcs(sram: &mut [u8; PIOC_SRAM_SIZE]) {
+    for b in 0..TOTAL_BLOCK_COUNT {
+        let start = NFC_TAG_STORAGE_OFFSET + b * BLOCK_SIZE;
+        let crc = crc14443a(&sram[start..start + 16]);
+        let dst = NFC_READ_CRC_OFFSET + b * 2;
+        sram[dst..dst + 2].copy_from_slice(&crc);
     }
 }
 
@@ -68,226 +159,244 @@ fn uid_bcc(uid: &[u8; 7]) -> (u8, u8) {
     )
 }
 
-/// Write a 4-byte user block (`4..=31`) into PIOC SRAM and refresh affected `READ` CRCs.
-/// Caller must keep PIOC paused. Returns `false` if `block` is read-only or out of bounds.
-fn write_user_block_unchecked(pioc: &Pioc, block: u8, data: &[u8; 4]) -> bool {
-    let offset = (block as usize) * 4;
-    if block < 4 || offset + 4 > NFC_TAG_STORAGE_SIZE {
-        return false;
-    }
-    pioc.write_sram_unchecked(NFC_TAG_STORAGE_OFFSET + offset, data);
-    update_read_crcs_unchecked(pioc, block.saturating_sub(3), block);
-    true
-}
-
-/// Write prebuilt ATQA / CL1 / CL2 reply frames to PIOC SRAM (`Word 0x0470..0x047A`).
-/// Caller must keep PIOC paused.
-fn write_reply_table_unchecked(pioc: &Pioc, uid: &[u8; 7]) {
+/// Write prebuilt ATQA / CL1 / CL2 reply frames to PIOC SRAM (0x0470..0x047A).
+fn write_reply_table(sram: &mut [u8; PIOC_SRAM_SIZE], uid: &[u8; 7]) {
     let (bcc0, bcc1) = uid_bcc(uid);
     let cl1_sak_crc = crc14443a(&[0x04]);
     let cl2_sak_crc = crc14443a(&[0x00]);
     let table: [u8; 22] = [
-        0x44, 0x00,                                     // 0x0470: ATQA
-        CASCADE_TAG, uid[0], uid[1], uid[2], bcc0, 0,   // 0x0471..0x0473: CL1_ANTI (5B + pad)
-        0x04, cl1_sak_crc[0], cl1_sak_crc[1], 0,        // 0x0474..0x0475: CL1_SAK (3B + pad)
-        uid[3], uid[4], uid[5], uid[6], bcc1, 0,        // 0x0476..0x0478: CL2_ANTI (5B + pad)
-        0x00, cl2_sak_crc[0], cl2_sak_crc[1], 0,        // 0x0479..0x047A: CL2_SAK (3B + pad)
+        0x44,
+        0x00, // 0x0470: ATQA
+        CASCADE_TAG,
+        uid[0],
+        uid[1],
+        uid[2],
+        bcc0,
+        0, // 0x0471..0x0473: CL1_ANTI (5B + pad)
+        0x04,
+        cl1_sak_crc[0],
+        cl1_sak_crc[1],
+        0, // 0x0474..0x0475: CL1_SAK (3B + pad)
+        uid[3],
+        uid[4],
+        uid[5],
+        uid[6],
+        bcc1,
+        0, // 0x0476..0x0478: CL2_ANTI (5B + pad)
+        0x00,
+        cl2_sak_crc[0],
+        cl2_sak_crc[1],
+        0, // 0x0479..0x047A: CL2_SAK (3B + pad)
     ];
-    pioc.write_sram_unchecked(NFC_REPLY_TABLE_OFFSET, &table);
-}
-
-/// Process a pending PIOC `SB_INT_REQ` write mailbox event, updating shared SRAM storage.
-fn service_write_interrupt(pioc: &Pioc) -> Option<NfcEvent> {
-    critical_section::with(|_| {
-        if !pioc.has_interrupt() {
-            return None;
-        }
-
-        let ((block, data), written) = pioc.with_paused(|| {
-            let (block, data) = pioc.read_mailbox_write();
-            let written = write_user_block_unchecked(pioc, block, &data);
-            ((block, data), written)
-        });
-
-        pioc.clear_interrupt();
-
-        written.then_some(NfcEvent::BlockWritten { block, data })
-    })
-}
-
-/// Service the PIOC hardware interrupt and forward any `WRITE` event to [`NFC_WRITE_EVENTS`].
-pub fn handle_pioc_interrupt() {
-    let pioc = Pioc::new(pac::PIOC);
-    if let Some(event) = service_write_interrupt(&pioc) {
-        let _ = NFC_WRITE_EVENTS.try_send(event);
-    }
-}
-
-/// Supported NDEF record payloads for Type 2 Tag initialization and updates.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum NdefRecord<'a> {
-    /// Well-Known URI record (auto-abbreviates `https://` and `http://`).
-    Uri(&'a str),
-    /// Well-Known UTF-8 English (`"en"`) Text record.
-    Text(&'a str),
-}
-
-/// Event emitted when a reader/smartphone writes data to the tag
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum NfcEvent {
-    /// Smartphone wrote 4 bytes to the specified block number
-    BlockWritten { block: u8, data: [u8; 4] },
+    sram[NFC_REPLY_TABLE_OFFSET..NFC_REPLY_TABLE_OFFSET + table.len()].copy_from_slice(&table);
 }
 
 /// NFC Tag Manager
 pub struct NfcTag<'a> {
     pioc: &'a mut Pioc,
-    uid: [u8; 7],
 }
 
 impl<'a> NfcTag<'a> {
     /// Create a new NfcTag manager wrapping a reference to the Pioc driver.
     pub fn new(pioc: &'a mut Pioc) -> Self {
-        Self {
-            pioc,
-            uid: DEFAULT_UID,
-        }
+        Self { pioc }
     }
 
-    /// Full initialization with an NDEF record payload:
+    /// Full initialization with an NDEF record list:
     /// - Configures pins, comparator, and loads PIOC firmware while PIOC is held in reset
-    /// - Writes the tag storage layout (UID, BCC, CC, and NDEF record) to PIOC SRAM
+    /// - Writes the tag header, reply table, zero pad, and NDEF payload to PIOC SRAM
     /// - Starts the PIOC core
-    pub fn init(&mut self, uid: Option<[u8; 7]>, record: NdefRecord<'_>) -> Result<(), ()> {
-        if let Some(custom_uid) = uid {
-            self.uid = custom_uid;
-        }
-
+    pub fn init(&mut self, uid: Option<[u8; 7]>, records: &[NdefRecord<'_>]) -> Result<(), ()> {
         self.pioc.configure_pins();
         self.pioc.configure_cmp();
         self.pioc.load_program();
-        self.setup_tag_memory(record)?;
+
+        let uid = uid.unwrap_or(DEFAULT_UID);
+        let (bcc0, bcc1) = uid_bcc(&uid);
+        let header = [
+            uid[0],
+            uid[1],
+            uid[2],
+            bcc0,
+            uid[3],
+            uid[4],
+            uid[5],
+            uid[6],
+            bcc1,
+            0x00,
+            0x00,
+            0x00,
+            DEFAULT_CAPABILITY_CONTAINER[0],
+            DEFAULT_CAPABILITY_CONTAINER[1],
+            DEFAULT_CAPABILITY_CONTAINER[2],
+            DEFAULT_CAPABILITY_CONTAINER[3],
+        ];
+        self.pioc.with_sram(|sram| {
+            sram[NFC_TAG_STORAGE_OFFSET..NFC_TAG_STORAGE_OFFSET + header.len()]
+                .copy_from_slice(&header);
+            let pad_start = NFC_TAG_STORAGE_OFFSET + NFC_TAG_STORAGE_SIZE;
+            sram[pad_start..pad_start + NFC_TAG_PAD_SIZE].fill(0);
+            write_reply_table(sram, &uid);
+        });
+
+        self.set_ndef(records)?;
         self.pioc.start_pioc();
         Ok(())
     }
 
-    /// Set up the complete 128-byte Type 2 Tag memory layout in PIOC SRAM.
-    pub fn setup_tag_memory(&mut self, record: NdefRecord<'_>) -> Result<(), ()> {
-        let mut storage = [0u8; NFC_TAG_STORAGE_SIZE];
-        let (bcc0, bcc1) = uid_bcc(&self.uid);
+    /// Format and update a multi-record NDEF payload in PIOC SRAM (zero-padding trailing bytes).
+    pub fn set_ndef(&mut self, records: &[NdefRecord<'_>]) -> Result<(), ()> {
+        let mut buf = [0u8; USER_STORAGE_SIZE];
+        encode_ndef_tlv(records, &mut buf)?;
 
-        // Block 0: UID0..UID2, BCC0
-        storage[0] = self.uid[0];
-        storage[1] = self.uid[1];
-        storage[2] = self.uid[2];
-        storage[3] = bcc0;
-
-        // Block 1: UID3..UID6
-        storage[4..8].copy_from_slice(&self.uid[3..7]);
-
-        // Block 2: BCC1, Internal, Lock0, Lock1
-        storage[8] = bcc1;
-        storage[9] = 0x00; // Internal / Reserved
-        storage[10] = 0x00; // Lock 0 (unlocked)
-        storage[11] = 0x00; // Lock 1 (unlocked)
-
-        // Block 3: Capability Container
-        storage[12..16].copy_from_slice(&DEFAULT_CAPABILITY_CONTAINER);
-
-        // Block 4+: NDEF Record TLV + Terminator TLV
-        let payload_len = Self::encode_ndef(record, &mut storage[16..]).ok_or(())?;
-        storage[16 + payload_len] = TLV_TERMINATOR;
-
-        // Commit full 128 bytes (+ trailing zero pad) to PIOC SRAM
-        self.write_all_storage(&storage);
-        Ok(())
-    }
-
-    /// Format and update the NDEF payload in PIOC SRAM (zero-padding trailing bytes).
-    pub fn set_ndef(&mut self, record: NdefRecord<'_>) -> Result<(), ()> {
-        let mut buf = [0u8; NFC_TAG_STORAGE_SIZE - 16];
-        let len = Self::encode_ndef(record, &mut buf).ok_or(())?;
-        buf[len] = TLV_TERMINATOR;
-
-        self.pioc.with_paused(|| {
-            self.pioc
-                .write_sram_unchecked(NFC_TAG_STORAGE_OFFSET + 16, &buf);
-            update_read_crcs_unchecked(self.pioc, 1, 31);
+        self.pioc.with_sram(|sram| {
+            let user_start = NFC_TAG_STORAGE_OFFSET + USER_STORAGE_OFFSET;
+            sram[user_start..user_start + USER_STORAGE_SIZE].copy_from_slice(&buf);
+            update_read_crcs(sram);
         });
         Ok(())
     }
+}
 
-    /// Read a 4-byte block from the tag storage.
-    pub fn read_block(&self, block: u8, dest: &mut [u8; 4]) {
-        self.pioc.read_tag_block(block, dest);
+fn encode_ndef_tlv(records: &[NdefRecord<'_>], dest: &mut [u8]) -> Result<(), ()> {
+    if records.is_empty() {
+        return Err(());
     }
 
-    /// Write a 4-byte user block (blocks 4..31) into tag storage and refresh affected READ CRCs.
-    pub fn write_block(&mut self, block: u8, data: &[u8; 4]) {
-        self.pioc.with_paused(|| {
-            write_user_block_unchecked(self.pioc, block, data);
-        });
+    let (tlv_hdr, mut out) = dest.split_first_chunk_mut::<2>().ok_or(())?;
+    let start_remaining = out.len();
+
+    for (idx, &record) in records.iter().enumerate() {
+        let mut flags = NDEF_FLAG_SR | NDEF_TNF_WELL_KNOWN;
+        if idx == 0 {
+            flags |= NDEF_FLAG_MB;
+        }
+        if idx + 1 == records.len() {
+            flags |= NDEF_FLAG_ME;
+        }
+
+        let (rec_type, prefix, body): (u8, &[u8], &[u8]) = match record {
+            NdefRecord::Text(text) => (b'T', &[2, b'e', b'n'], text.as_bytes()),
+            NdefRecord::Uri(uri) => (b'U', &[0x00u8], uri.as_bytes()),
+        };
+
+        let payload_len = prefix.len().checked_add(body.len()).ok_or(())?;
+        let payload_len_u8 = u8::try_from(payload_len).map_err(|_| ())?;
+
+        let (rec_hdr, rest) = out.split_first_chunk_mut::<4>().ok_or(())?;
+        *rec_hdr = [flags, 0x01, payload_len_u8, rec_type];
+        let (dst_prefix, rest) = rest.split_at_mut_checked(prefix.len()).ok_or(())?;
+        dst_prefix.copy_from_slice(prefix);
+        let (dst_body, rest) = rest.split_at_mut_checked(body.len()).ok_or(())?;
+        dst_body.copy_from_slice(body);
+        out = rest;
     }
 
-    /// Helper: write all 128 bytes to tag storage in PIOC SRAM, plus 12 trailing zero bytes
-    /// so 16-byte READ bursts on blocks 29..31 do not expose uninitialized SRAM,
-    /// then populate the precomputed READ CRC-16 table and ATQA/CL1/CL2 reply frames.
-    fn write_all_storage(&self, storage: &[u8; NFC_TAG_STORAGE_SIZE]) {
-        self.pioc.with_paused(|| {
-            self.pioc
-                .write_sram_unchecked(NFC_TAG_STORAGE_OFFSET, storage);
-            self.pioc
-                .zero_sram_unchecked(NFC_TAG_STORAGE_OFFSET + NFC_TAG_STORAGE_SIZE, NFC_TAG_PAD_SIZE);
-            update_read_crcs_unchecked(self.pioc, 0, 31);
-            write_reply_table_unchecked(self.pioc, &self.uid);
-        });
+    // 0xFF is reserved for 3-byte TLV length encoding; also reserve 1 byte for TLV_TERMINATOR.
+    let ndef_len = start_remaining - out.len();
+    if ndef_len >= usize::from(u8::MAX) {
+        return Err(());
     }
+    let (term, _) = out.split_first_mut().ok_or(())?;
+    *tlv_hdr = [TLV_NDEF_MESSAGE, ndef_len as u8];
+    *term = TLV_TERMINATOR;
+    Ok(())
+}
 
-    fn encode_ndef(record: NdefRecord<'_>, dest: &mut [u8]) -> Option<usize> {
-        match record {
-            NdefRecord::Text(text) => {
-                Self::encode_short_record(b'T', &[2, b'e', b'n'], text.as_bytes(), dest)
+/// Wait (cancel-safely) for an NFC write burst to settle for [`WRITE_DEBOUNCE`],
+/// then evaluate `parse` across any UTF-8 Well-Known Text records inside a short
+/// critical section before resetting the write buffer.
+///
+/// Note: `parse` runs with interrupts disabled and must stay fast and non-blocking
+/// (avoid blocking logging inside `parse`).
+pub async fn wait_for_written_text<T>(mut parse: impl FnMut(&str) -> Option<T>) -> Option<T> {
+    loop {
+        let action = critical_section::with(|cs| {
+            let mut state = NFC_WRITE_STATE.borrow(cs).borrow_mut();
+            let Some(last) = state.last_write else {
+                return Err(None);
+            };
+
+            let deadline = last + WRITE_DEBOUNCE;
+            if Instant::now() < deadline {
+                return Err(Some(deadline));
             }
-            NdefRecord::Uri(uri) => {
-                let (prefix_code, stripped_uri) = if let Some(rest) = uri.strip_prefix("https://") {
-                    (0x04u8, rest)
-                } else if let Some(rest) = uri.strip_prefix("http://") {
-                    (0x03u8, rest)
-                } else {
-                    (0x00u8, uri)
-                };
-                Self::encode_short_record(b'U', &[prefix_code], stripped_uri.as_bytes(), dest)
+
+            NFC_WRITE_SIGNAL.reset();
+            let result = extract_ndef_tlv(state.contiguous_bytes())
+                .and_then(|ndef| find_in_text_records(ndef, &mut parse));
+            state.reset();
+            Ok(result)
+        });
+
+        match action {
+            Ok(result) => return result,
+            Err(None) => NFC_WRITE_SIGNAL.wait().await,
+            Err(Some(deadline)) => {
+                let _ = select(NFC_WRITE_SIGNAL.wait(), Timer::at(deadline)).await;
             }
         }
     }
+}
 
-    /// Encode a Well-Known Short Record wrapped in an NDEF Message TLV,
-    /// reserving at least 1 trailing byte for `TLV_TERMINATOR` (`0xFE`).
-    fn encode_short_record(
-        record_type: u8,
-        payload_prefix: &[u8],
-        body: &[u8],
-        dest: &mut [u8],
-    ) -> Option<usize> {
-        let payload_len = payload_prefix.len().checked_add(body.len())?;
-        let record_len = 4usize.checked_add(payload_len)?;
-        let total_tlv_len = 2usize.checked_add(record_len)?;
+fn extract_ndef_tlv(mut data: &[u8]) -> Option<&[u8]> {
+    while let Some((&tag, rest)) = data.split_first() {
+        match tag {
+            TLV_NULL => data = rest,
+            TLV_TERMINATOR => return None,
+            _ => {
+                let (&len, after_len) = rest.split_first().filter(|&(&len, _)| len != 0xFF)?;
+                let (value, next) = after_len.split_at_checked(usize::from(len))?;
+                if tag == TLV_NDEF_MESSAGE {
+                    return (!value.is_empty()).then_some(value);
+                }
+                data = next;
+            }
+        }
+    }
+    None
+}
 
-        if record_len > u8::MAX as usize || total_tlv_len + 1 > dest.len() {
-            return None;
+fn find_in_text_records<T>(mut data: &[u8], mut parse: impl FnMut(&str) -> Option<T>) -> Option<T> {
+    while let Some((&[flags, type_len], mut rest)) = data.split_first_chunk::<2>() {
+        let payload_len = if (flags & NDEF_FLAG_SR) != 0 {
+            let (&len, next) = rest.split_first()?;
+            rest = next;
+            usize::from(len)
+        } else {
+            let (&len_bytes, next) = rest.split_first_chunk::<4>()?;
+            rest = next;
+            usize::try_from(u32::from_be_bytes(len_bytes)).ok()?
+        };
+
+        let id_len = if (flags & NDEF_FLAG_IL) != 0 {
+            let (&len, next) = rest.split_first()?;
+            rest = next;
+            usize::from(len)
+        } else {
+            0
+        };
+
+        let (rec_type, after_type) = rest.split_at_checked(usize::from(type_len))?;
+        let (_id, after_id) = after_type.split_at_checked(id_len)?;
+        let (payload, next) = after_id.split_at_checked(payload_len)?;
+        data = next;
+
+        if (flags & NDEF_FLAG_CF) == 0
+            && (flags & NDEF_TNF_MASK) == NDEF_TNF_WELL_KNOWN
+            && rec_type == b"T"
+            && let Some((&status, body)) = payload.split_first()
+            && (status & 0x80) == 0
+            && let Some((_lang, text_bytes)) = body.split_at_checked(usize::from(status & 0x3F))
+            && let Ok(text) = core::str::from_utf8(text_bytes)
+            && let Some(parsed) = parse(text)
+        {
+            return Some(parsed);
         }
 
-        dest[0] = TLV_NDEF_MESSAGE;
-        dest[1] = record_len as u8;
-        dest[2] = 0xD1; // MB=1, ME=1, CF=0, SR=1, IL=0, TNF=0x01 (Well-Known)
-        dest[3] = 0x01; // Type Length: 1 byte
-        dest[4] = payload_len as u8;
-        dest[5] = record_type;
-
-        let prefix_end = 6 + payload_prefix.len();
-        dest[6..prefix_end].copy_from_slice(payload_prefix);
-        dest[prefix_end..total_tlv_len].copy_from_slice(body);
-
-        Some(total_tlv_len)
+        if (flags & NDEF_FLAG_ME) != 0 {
+            break;
+        }
     }
+    None
 }

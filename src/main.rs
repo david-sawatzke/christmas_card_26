@@ -12,13 +12,13 @@ use ch32_hal as hal;
 use ch32_hal::usbpd::UsbPdPhy;
 use embassy_executor::Spawner;
 use embassy_futures::join;
-use embassy_futures::select::{Either, select};
-use embassy_time::{Duration, Ticker};
+use embassy_futures::select::{Either3, select3};
+use embassy_time::{Duration, Ticker, Timer};
 use embassy_usb::Builder;
 use embassy_usb::class::cdc_acm::device::{CdcAcmClass, Config as CdcAcmConfig, State};
 use embassy_usb::driver::EndpointError;
 use hal::Peri;
-use hal::gpio::{AnyPin, Level, Output, Pin};
+use hal::gpio::{Level, Output};
 use hal::interrupt::InterruptExt;
 use hal::println;
 use hal::usb::EndpointDataBuffer64;
@@ -34,6 +34,8 @@ use embassy_sync::signal::Signal;
 bind_interrupts!(struct Irqs {
     USBFS => hal::usbfs::InterruptHandler<peripherals::USBFS>;
 });
+
+const MAIN_NFC_URI: &str = "https://fs-ei.de/de/xmas_card/";
 
 #[qingke_rt::interrupt]
 fn PIOC() {
@@ -58,23 +60,67 @@ async fn main(spawner: Spawner) {
     let mut nfc_tag = nfc::NfcTag::new(&mut pioc);
 
     let voltage_request = Signal::<MutexType, u32>::new();
-    //let capabilities = Mutex::<MutexType, _>::new(None);
 
-    //let pd_fut = usbpd::pd_engine(p.USBPD, p.PC14, p.PC15, &voltage_request, &capabilities);
-    delay.delay_ms(1000);
-    // Disable SWIO to support NFC
-    hal::debug::release_swd_pins();
-    //hal::println!("Hello from ch32-hal!");
+    let pd_fut = usbpd::pd_engine(p.USBPD, p.PC14, p.PC15, &voltage_request);
+    let nfc_fut = async {
+        let mut pd_rx = usbpd::PD_STATUS.receiver().unwrap();
+        // Let's leave a short startup delay *always* so we can still connect over the debug pins in this window, before the PIOC takes them over
+        Timer::after_millis(1500).await;
+        // Disable SWIO to support NFC
+        hal::debug::release_swd_pins();
 
-    // Initialize NFC Type 2 Tag emulation via PIOC with target URL
-    let nfc_init_ok = nfc_tag
-        .init(None, nfc::NdefRecord::Uri("https://fs-ei.de/de/xmas_card/"))
-        .is_ok();
-    if nfc_init_ok {
-        unsafe {
-            hal::interrupt::PIOC.enable();
+        let initial = pd_rx.try_get().unwrap_or(usbpd::PdStatus::Negotiating);
+        let pd_text = usbpd::format_pd_summary(&initial);
+
+        // Initialize NFC Type 2 Tag emulation via PIOC with target URL
+        let nfc_init_ok = nfc_tag
+            .init(
+                None,
+                &[
+                    nfc::NdefRecord::Uri(MAIN_NFC_URI),
+                    nfc::NdefRecord::Text(pd_text.as_str()),
+                ],
+            )
+            .is_ok();
+        log::info!("NFC init ok={} text='{}'", nfc_init_ok, pd_text.as_str());
+        if nfc_init_ok {
+            unsafe {
+                hal::interrupt::PIOC.enable();
+            }
         }
-    }
+
+        let mut ticker = Ticker::every(Duration::from_millis(500));
+        loop {
+            match select3(
+                pd_rx.changed(),
+                nfc::wait_for_written_text(parse_voltage_mv),
+                ticker.next(),
+            )
+            .await
+            {
+                Either3::First(status) => {
+                    let pd_text = usbpd::format_pd_summary(&status);
+                    let ok = nfc_tag
+                        .set_ndef(&[
+                            nfc::NdefRecord::Uri(MAIN_NFC_URI),
+                            nfc::NdefRecord::Text(pd_text.as_str()),
+                        ])
+                        .is_ok();
+                    log::info!("NFC updated: '{}' ok={}", pd_text.as_str(), ok);
+                }
+                Either3::Second(Some(mv)) => {
+                    log::info!("NFC requesting {} mV via PD", mv);
+                    voltage_request.signal(mv);
+                }
+                Either3::Second(None) => {
+                    log::info!("NFC write ignored");
+                }
+                Either3::Third(()) => {
+                    pin.toggle();
+                }
+            }
+        }
+    };
 
     let mut ep_buffers: [EndpointDataBuffer64; 8] =
         core::array::from_fn(|_| EndpointDataBuffer64::default());
@@ -114,47 +160,6 @@ async fn main(spawner: Spawner) {
     let mut usb = builder.build();
 
     let usb_fut = usb.run();
-    let nfc_fut = async {
-        if !nfc_init_ok {
-            log::error!("NFC tag init failed: NDEF payload exceeds storage");
-        }
-        let mut ticker = Ticker::every(Duration::from_millis(500));
-        let mut half_secs: u32 = 0;
-        loop {
-            match select(nfc::NFC_WRITE_EVENTS.receive(), ticker.next()).await {
-                Either::First(nfc::NfcEvent::BlockWritten { block, data }) => {
-                    log::info!("NFC Block {} written: {:02x?}", block, data);
-                }
-                Either::Second(()) => {
-                    pin.toggle();
-                    if half_secs % 2 == 0 {
-                        let s = pioc.read_stats();
-                        log::info!(
-                            "PIOC boot={} done={} tx={} cmd=0x{:02x} cfg=0x{:02x} fll={}/{} bp=436+{}.{:03} W={}",
-                            s.boot_cnt,
-                            s.rx_done_cnt,
-                            s.tx_cnt,
-                            s.last_cmd,
-                            s.sys_cfg,
-                            u8::from(s.fll_coarse_locked),
-                            u8::from(s.fll_fine_locked),
-                            s.bit_int,
-                            s.bit_period_milli(),
-                            s.pause_w
-                        );
-                    }
-                    half_secs = half_secs.wrapping_add(1);
-                }
-            }
-        }
-    };
-
-    let echo_fut = async {
-        loop {
-            class.wait_connection().await;
-            let _ = echo(&mut class).await;
-        }
-    };
 
     // Enable MOSFET
     let mut psu_en = Output::new(p.PA4, Level::Low, Default::default());
@@ -208,7 +213,8 @@ async fn main(spawner: Spawner) {
     };
 
     //
-    join::join5(usb_fut, echo_fut, log_fut, nfc_fut, adc_fut).await;
+    join::join3(pd_fut, nfc_fut, adc_fut).await;
+    // join::join5(usb_fut, echo_fut, log_fut, nfc_fut, adc_fut).await;
 }
 
 struct Disconnected;
@@ -240,4 +246,23 @@ fn panic(info: &core::panic::PanicInfo) -> ! {
         log::error!("Panic");
     }
     loop {}
+}
+
+/// Let's not exceed these voltages (otherwise our LDO might be fried)
+pub const MIN_PD_REQUEST_MV: u32 = 5000;
+pub const MAX_PD_REQUEST_MV: u32 = 5600;
+
+/// Parse a text string as a USB-PD request in millivolts
+/// Accepts optional whitespace
+pub fn parse_voltage_mv(text: &str) -> Option<u32> {
+    let digits = text.trim_ascii();
+
+    if !digits.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+
+    digits
+        .parse::<u32>()
+        .ok()
+        .filter(|mv| (MIN_PD_REQUEST_MV..=MAX_PD_REQUEST_MV).contains(mv))
 }

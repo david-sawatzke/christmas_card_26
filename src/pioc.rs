@@ -20,7 +20,7 @@
 
 use ch32_hal::pac;
 use ch32_hal::pac::pioc::Pioc as PiocPeriph;
-use core::ptr;
+use core::sync::atomic::{Ordering, compiler_fence};
 
 /// Base address of PIOC shared SRAM (top 4 KB of 20 KB total RAM)
 pub const PIOC_SRAM_BASE: usize = 0x20004000;
@@ -102,13 +102,12 @@ impl Pioc {
     }
 
     /// Load the default embedded NFC firmware into PIOC SRAM.
-    pub fn load_program(&self) {
+    pub fn load_program(&mut self) {
         self.load_firmware(NFC_FIRMWARE);
     }
 
-    /// Load custom firmware bytes into PIOC SRAM.
-    /// The PIOC must be halted/reset before or during loading.
-    pub fn load_firmware(&self, firmware: &[u8]) {
+    /// Load custom firmware bytes into PIOC SRAM while holding PIOC in reset.
+    pub fn load_firmware(&mut self, firmware: &[u8]) {
         assert!(
             firmware.len() <= PIOC_SRAM_SIZE,
             "Firmware exceeds PIOC SRAM"
@@ -116,7 +115,9 @@ impl Pioc {
 
         // Hold reset and pause clock gate while writing shared SRAM
         self.reset();
-        self.write_sram_unchecked(0, firmware);
+        self.with_sram(|sram| {
+            sram[..firmware.len()].copy_from_slice(firmware);
+        });
     }
 
     /// Configure GPIO pins for PIOC NFC emulation:
@@ -216,15 +217,23 @@ impl Pioc {
         self.periph.sys_cfg().modify(|w| w.set_mst_clk_gate(true));
     }
 
-    /// Pause the PIOC core clock inside a critical section, run `f`, and restore the clock state.
-    /// Prevents the PIOC ISR from preempting a host SRAM access and resuming the clock early.
-    pub fn with_paused<R>(&self, f: impl FnOnce() -> R) -> R {
+    /// Pause the PIOC core clock inside a critical section, grant exclusive mutable
+    /// access to shared PIOC SRAM for the duration of `f`, and restore the clock state.
+    pub fn with_sram<R>(&mut self, f: impl FnOnce(&mut [u8; PIOC_SRAM_SIZE]) -> R) -> R {
         critical_section::with(|_| {
             let was_running = self.periph.sys_cfg().read().mst_clk_gate();
             if was_running {
                 self.pause();
             }
-            let res = f();
+            compiler_fence(Ordering::SeqCst);
+
+            // Safety: PIOC clock gate is off (`mst_clk_gate == 0`), so 0x20004000..0x20004FFF
+            // is muxed to the host SRAM bus, `&mut self` + critical section prevent aliasing,
+            // and the reference cannot outlive `f`.
+            let sram = unsafe { &mut *(PIOC_SRAM_BASE as *mut [u8; PIOC_SRAM_SIZE]) };
+            let res = f(sram);
+
+            compiler_fence(Ordering::SeqCst);
             if was_running {
                 self.resume();
             }
@@ -280,49 +289,16 @@ impl Pioc {
         }
     }
 
-    /// Read `dest.len()` bytes from PIOC shared SRAM starting at byte `offset`.
-    /// Caller must ensure the PIOC clock gate is disabled (e.g. via `reset()` or `with_paused()`).
-    pub(crate) fn read_sram_unchecked(&self, offset: usize, dest: &mut [u8]) {
-        debug_assert!(offset + dest.len() <= PIOC_SRAM_SIZE);
-        let base = (PIOC_SRAM_BASE + offset) as *const u8;
-        for (i, b) in dest.iter_mut().enumerate() {
-            unsafe {
-                *b = ptr::read_volatile(base.add(i));
-            }
-        }
-    }
-
-    /// Write `data` into PIOC shared SRAM starting at byte `offset`.
-    /// Caller must ensure the PIOC clock gate is disabled (e.g. via `reset()` or `with_paused()`).
-    pub(crate) fn write_sram_unchecked(&self, offset: usize, data: &[u8]) {
-        debug_assert!(offset + data.len() <= PIOC_SRAM_SIZE);
-        let base = (PIOC_SRAM_BASE + offset) as *mut u8;
-        for (i, &b) in data.iter().enumerate() {
-            unsafe {
-                ptr::write_volatile(base.add(i), b);
-            }
-        }
-    }
-
-    /// Zero `len` bytes of PIOC shared SRAM starting at byte `offset`.
-    /// Caller must ensure the PIOC clock gate is disabled (e.g. via `reset()` or `with_paused()`).
-    pub(crate) fn zero_sram_unchecked(&self, offset: usize, len: usize) {
-        debug_assert!(offset + len <= PIOC_SRAM_SIZE);
-        let base = (PIOC_SRAM_BASE + offset) as *mut u8;
-        for i in 0..len {
-            unsafe {
-                ptr::write_volatile(base.add(i), 0x00);
-            }
-        }
-    }
-
     /// Read a 4-byte block directly from the NFC tag storage area in PIOC SRAM.
-    pub fn read_tag_block(&self, block: u8, dest: &mut [u8; 4]) {
+    pub fn read_tag_block(&mut self, block: u8, dest: &mut [u8; 4]) {
         let offset = (block as usize) * 4;
         if offset + 4 > NFC_TAG_STORAGE_SIZE {
             return;
         }
 
-        self.with_paused(|| self.read_sram_unchecked(NFC_TAG_STORAGE_OFFSET + offset, dest));
+        self.with_sram(|sram| {
+            let src = NFC_TAG_STORAGE_OFFSET + offset;
+            dest.copy_from_slice(&sram[src..src + 4]);
+        });
     }
 }
