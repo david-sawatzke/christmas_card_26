@@ -84,7 +84,7 @@ impl PiocStats {
 }
 
 /// Embedded PIOC NFC firmware binary (built from `nfc.asm`)
-pub const NFC_FIRMWARE: &[u8] = include_bytes!("../pioc/nfc.bin");
+pub const NFC_FIRMWARE: &[u8] = include_bytes!("../../pioc/nfc.bin");
 
 const _: () = assert!(
     NFC_FIRMWARE.len() <= NFC_TAG_STORAGE_OFFSET,

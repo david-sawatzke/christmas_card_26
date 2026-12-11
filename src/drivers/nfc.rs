@@ -3,7 +3,7 @@
 //! Handles NFC Forum Type 2 Tag memory layout, NDEF record framing,
 //! UID management, and host-side event handling for PIOC interrupts.
 
-use crate::pioc::{
+use super::pioc::{
     NFC_READ_CRC_OFFSET, NFC_REPLY_TABLE_OFFSET, NFC_TAG_PAD_SIZE, NFC_TAG_STORAGE_OFFSET,
     NFC_TAG_STORAGE_SIZE, PIOC_SRAM_SIZE, Pioc,
 };

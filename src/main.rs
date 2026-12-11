@@ -3,14 +3,11 @@
 
 mod builtins;
 mod drivers;
-mod logging;
-mod nfc;
-mod pioc;
-mod usbpd;
 mod util;
 
 use ch32_hal as hal;
 use ch32_hal::usbpd::UsbPdPhy;
+use drivers::{logging, nfc, pioc::Pioc, usbpd};
 use embassy_executor::Spawner;
 use embassy_futures::join;
 use embassy_futures::select::{Either3, select3};
@@ -25,7 +22,6 @@ use hal::println;
 use hal::usb::EndpointDataBuffer64;
 use hal::usbfs::{Driver, Instance};
 use hal::{bind_interrupts, peripherals};
-use pioc::Pioc;
 
 type MutexType = CriticalSectionRawMutex;
 use embassy_sync::blocking_mutex::raw::CriticalSectionRawMutex;
