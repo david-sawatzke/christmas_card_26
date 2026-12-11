@@ -5,7 +5,6 @@ use ch32_hal::pac::usbpd::vals::PortCcCe;
 use ch32_hal::peripherals::{PC14, PC15};
 use ch32_hal::usbpd::{Error as UsbpdError, InterruptHandler, Sop, UsbPdPhy};
 use ch32_hal::{bind_interrupts, peripherals};
-use core::fmt::Write;
 use embassy_sync::blocking_mutex::raw::CriticalSectionRawMutex;
 use embassy_sync::signal::Signal;
 use embassy_sync::watch::Watch;
@@ -91,16 +90,41 @@ pub fn format_pd_summary(status: &PdStatus) -> heapless::String<75> {
         PdStatus::Ready(pdos) => pdos,
     };
 
+    fn put(out: &mut heapless::String<75>, s: &str) -> Option<()> {
+        out.push_str(s).ok()
+    }
+    fn put_num(out: &mut heapless::String<75>, v: u16) -> Option<()> {
+        let mut buf = [0u8; 10];
+        let digits = crate::util::itoa::utoa10(v as u32, &mut buf);
+        // SAFETY: utoa10 only produces ASCII digits
+        put(out, unsafe { core::str::from_utf8_unchecked(digits) })
+    }
+
     for (i, pdo) in pdos.iter().enumerate() {
         let prev_len = out.len();
         let sep = if i == 0 { "" } else { " " };
-        let res = match pdo {
-            PdoSummary::Fixed { mv, ma } => write!(out, "{sep}{mv}mV/{ma}mA"),
-            PdoSummary::Pps { min_mv, max_mv, ma } => {
-                write!(out, "{sep}PPS:{min_mv}-{max_mv}mV/{ma}mA")
+        let ok = (|| {
+            put(&mut out, sep)?;
+            match pdo {
+                PdoSummary::Fixed { mv, ma } => {
+                    put_num(&mut out, *mv)?;
+                    put(&mut out, "mV/")?;
+                    put_num(&mut out, *ma)?;
+                    put(&mut out, "mA")?;
+                }
+                PdoSummary::Pps { min_mv, max_mv, ma } => {
+                    put(&mut out, "PPS:")?;
+                    put_num(&mut out, *min_mv)?;
+                    put(&mut out, "-")?;
+                    put_num(&mut out, *max_mv)?;
+                    put(&mut out, "mV/")?;
+                    put_num(&mut out, *ma)?;
+                    put(&mut out, "mA")?;
+                }
             }
-        };
-        if res.is_err() {
+            Some(())
+        })();
+        if ok.is_none() {
             out.truncate(prev_len);
             break;
         }
