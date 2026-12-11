@@ -1,7 +1,4 @@
-pub mod buttons;
-
 pub mod matrix;
-mod time;
 
 use core::{mem::MaybeUninit, primitive::u16};
 
@@ -12,7 +9,7 @@ use ch32_hal::{
     pac::{
         self,
         gpio::vals::{Cnf, Mode},
-        timer::vals::{CcmrInputCcs, CcmrOutputCcs, Cms, Dir, FilterValue, Mms, Ocm, Urs},
+        timer::vals::{Cms, Dir, Ocm, Urs},
     },
     peripherals,
     timer::{Channel, low_level::Timer},
@@ -27,38 +24,42 @@ static mut TIMER_DRIVER: MaybeUninit<TimerDriver> = MaybeUninit::uninit();
 
 #[derive(Debug, Eq, PartialEq, Clone, Copy)]
 enum AltGroup {
-    PosIn,
-    NegOut,
+    Pos,
+    Neg,
 }
 
 //
 // Timer usage
 //
 // ## TIM1
-// | MAP  |  CH1  |  CH1N |  CH2  |  CH2N |  CH3  |  CH3N |  CH4  |   USE  |
-// |------|-------|-------|-------|-------|-------|-------|-------|--------|
-// |**00**|**PD2**|**PD0**|**PA1**|**PA2**|  PC3  |  PD1  |**PC4**|**LEDs**|
-// |  01  |  PC6  |  PC3  |  PC7  |  PC4  |  PC0  |  PD1  |  PD3  |        |
-// |  10  |  PD2  |  PD0  |  PA1  |  PA2  |  PC3  |  PD1  |  PC4  |        |
-// |  11  |  PC4  |  PC3  |  PC7  |  PD2  |  PC5  |  PC6  |  PD4  |        |
+// |  MAP  |  CH1  |  CH1N |  CH2   |  CH2N |  CH3   |  CH3N |  CH4   |
+// |-------|-------|-------|------- |-------|--------|-------|--------|
+// |  000  |  PB9  |  PB6  |  PB10  |  PB7  |  PB11  |  PB8  |  PC16  |
+// |  001  |  PB9  |  PA7  |  PB10  |  PB0  |  PB11  |  PB1  |  PC16  |
+// |**010**|**PB9**|**PB6**|**PB10**|**PB7**|**PB11**|**PB8**|**PB12**|
+// |  011  |  PC0  |  PC5  |  PC1   |  PC6  |  PC2   |  PC7  |  PC3   |
+// |  100  |   -   |   -   |   -    |   -   |  PC14  |   -   |   -    |
 //
 // ## TIM2
-// | MAP  |  CH1  |  CH2  |  CH3  |  CH4  |    USE    |
-// |------|-------|-------|-------|-------|-----------|
-// |**00**|**PD4**|**PD3**|**PC0**|**PD7**|**Buttons**|
-// |  01  |  PD5  |  PC2  |  PD2  |  PC1  |           |
-// |  10  |  PC1  |  PD3  |  PC0  |  PD7  |           |
-// |**11**|**PC1**|**PC7**|**PD6**|**PD5**|  **LEDs** |
+// |  MAP  |  CH1  |  CH1N |  CH2  |  CH2N |  CH3  |  CH3N |  CH4  |
+// |-------|-------|-------|-------|-------|-------|-------|-------|
+// |**000**|**PA0**|  PA21 |  PA1  |  PA22 |**PA2**|  PA23 |**PA3**|
+// |  001  |  PB21 |  PA12 |  PB15 |  PA13 |  PA2  |  PA14 |  PA3  |
+// |  010  |  PA0  |  PC3  |  PA1  |  PA22 |  PB3  |  PA23 |  PB4  |
+// |  011  |  PB21 |  PA12 |  PB15 |  PA13 |  PB3  |  PA14 |  PB4  |
+// |  100  |  PB16 |  PC1  |  PB17 |  PC2  |  PB18 |  PC3  |  PB19 |
+// |  101  |  PC19 |  PC18 |  PA12 |  PB12 |  PA13 |  PB3  |  PC0  |
+// |  110  |  PC19 |  PB11 |  PC14 |  PB12 |  PC15 |  PB3  |  PC0  |
 //
+// NOTE: The reference manual doesn't list open drain modes for GPIO modes
+// But https://github.com/ch32-riscv-ug/CH32X035#errata claims it for for AF?
+// Let's try and see...
+const AF_OPEN_DRAIN_OUT: Cnf = Cnf::from_bits(0b11);
 
 struct TimerDriver {
     led: matrix::Pins<'static>,
-    btn: buttons::Pins<'static>,
     tim1: Timer<'static, peripherals::TIM1>,
     tim2: Timer<'static, peripherals::TIM2>,
-
-    start_cnt: u16,
-    fcount: buttons::Group<u8>,
 
     row: usize,
     next_group: AltGroup,
@@ -69,88 +70,21 @@ impl TimerDriver {
         Matrix::fb().get_pwm(col, self.row, CYCLES)
     }
 
-    fn setup_next_group(&mut self) -> Option<(buttons::Group<u16>, pac::timer::regs::Intfr)> {
+    fn setup_next_group(&mut self) {
         match self.next_group {
-            AltGroup::PosIn => {
+            AltGroup::Pos => {
                 self.row = if self.row < matrix::ROWS - 1 {
                     self.row + 1
                 } else {
                     0
                 };
-                self.next_group = AltGroup::NegOut;
+                self.next_group = AltGroup::Neg;
 
-                // TIM1: Enable outputs
-                self.tim1.regs_gp16().ccer().write(|w| {
-                    w.set_cce(0, true);
-                    w.set_ccp(0, true);
-                    w.set_cce(1, true);
-                    w.set_ccp(1, true);
-                    w.set_cce(3, true);
-                    w.set_ccp(3, true);
-                });
+                // TIM2: Disable outputs during positive phase
+                self.tim2.regs_advanced().ccer().write(|_| ());
 
-                // Set pwm values
-                self.tim1.set_compare_value(Channel::Ch1, self.get_pwm(5) as u32);
-                self.tim1.set_compare_value(Channel::Ch2, self.get_pwm(2) as u32);
-                self.tim1.set_compare_value(Channel::Ch4, self.get_pwm(7) as u32);
-
-                // TIM1: Attach positive led pins
-                // TIM2: Attach button pins as inputs with pull resistor
-                pac::GPIOA.cfglr().modify(|w| {
-                    w.set_mode(1, Mode::OUTPUT_50MHZ);
-                    w.set_cnf(1, Cnf::AF_OPEN_DRAIN_OUT);
-                });
-                critical_section::with(|_| {
-                    pac::GPIOC.cfglr().modify(|w| {
-                        w.set_mode(4, Mode::OUTPUT_50MHZ);
-                        w.set_cnf(4, Cnf::AF_OPEN_DRAIN_OUT);
-
-                        w.set_mode(0, Mode::INPUT);
-                        w.set_cnf(0, Cnf::PULL_IN__AF_PUSH_PULL_OUT);
-                    })
-                });
-                pac::GPIOD.cfglr().modify(|w| {
-                    w.set_mode(2, Mode::OUTPUT_50MHZ);
-                    w.set_cnf(2, Cnf::AF_OPEN_DRAIN_OUT);
-
-                    w.set_mode(3, Mode::INPUT);
-                    w.set_cnf(3, Cnf::PULL_IN__AF_PUSH_PULL_OUT);
-                    w.set_mode(4, Mode::INPUT);
-                    w.set_cnf(4, Cnf::PULL_IN__AF_PUSH_PULL_OUT);
-                    w.set_mode(7, Mode::INPUT);
-                    w.set_cnf(7, Cnf::PULL_IN__AF_PUSH_PULL_OUT);
-                });
-
-                // TIM2: Disable all channels to allow changing ccs bits
-                self.tim2.regs_gp16().ccer().write(|_| ());
-
-                // TIM2: Select alternate mapping with button pins
-                pac::AFIO.pcfr1().modify(|w| w.set_tim2_rm(0));
-
-                // TIM2: Configure input capturing filter and input
-                self.tim2.regs_gp16().chctlr_input(0).write(|w| {
-                    w.set_ccs(0, CcmrInputCcs::TI4);
-                    w.set_icf(0, FilterValue::FCK_INT_N4);
-                    w.set_ccs(1, CcmrInputCcs::TI4);
-                    w.set_icf(1, FilterValue::FCK_INT_N4);
-                });
-                self.tim2.regs_gp16().chctlr_input(1).write(|w| {
-                    w.set_ccs(0, CcmrInputCcs::TI4);
-                    w.set_icf(0, FilterValue::FCK_INT_N4);
-                    w.set_ccs(1, CcmrInputCcs::TI4);
-                    w.set_icf(1, FilterValue::FCK_INT_N4);
-                });
-
-                // TIM2: Clear capture flags
-                self.tim2.regs_gp16().intfr().modify(|w| {
-                    w.set_ccif(0, false);
-                    w.set_ccif(1, false);
-                    w.set_ccif(2, false);
-                    w.set_ccif(3, false);
-                });
-
-                // TIM2: Enable falling edge capture inputs
-                self.tim2.regs_gp16().ccer().write(|w| {
+                // TIM1: Enable positive outputs
+                self.tim1.regs_advanced().ccer().write(|w| {
                     w.set_cce(0, true);
                     w.set_ccp(0, true);
                     w.set_cce(1, true);
@@ -161,60 +95,46 @@ impl TimerDriver {
                     w.set_ccp(3, true);
                 });
 
-                // TIM2: Set pulldown on button pins
-                critical_section::with(|_| {
-                    self.start_cnt = self.tim2.regs_basic().cnt().read();
-                    self.btn.set_low_all();
-                });
+                // Set PWM values for TIM1 positive channels
+                self.tim1
+                    .set_compare_value(Channel::Ch1, self.get_pwm(3) as u32);
+                self.tim1
+                    .set_compare_value(Channel::Ch2, self.get_pwm(2) as u32);
+                self.tim1
+                    .set_compare_value(Channel::Ch3, self.get_pwm(1) as u32);
+                self.tim1
+                    .set_compare_value(Channel::Ch4, self.get_pwm(0) as u32);
 
-                None
+                // TIM1: Attach positive LED pins
+                pac::GPIOB.cfghr().modify(|w| {
+                    w.set_mode(1, Mode::OUTPUT_50MHZ);
+                    w.set_cnf(1, AF_OPEN_DRAIN_OUT);
+                    w.set_mode(2, Mode::OUTPUT_50MHZ);
+                    w.set_cnf(2, AF_OPEN_DRAIN_OUT);
+                    w.set_mode(3, Mode::OUTPUT_50MHZ);
+                    w.set_cnf(3, AF_OPEN_DRAIN_OUT);
+                    w.set_mode(4, Mode::OUTPUT_50MHZ);
+                    w.set_cnf(4, AF_OPEN_DRAIN_OUT);
+                });
             }
 
-            AltGroup::NegOut => {
-                self.next_group = AltGroup::PosIn;
+            AltGroup::Neg => {
+                self.next_group = AltGroup::Pos;
 
-                let intfr = self.tim2.regs_gp16().intfr().read();
-                let btn_cnt = buttons::Group([
-                    self.tim2.get_capture_value(Channel::Ch1) as u16,
-                    self.tim2.get_capture_value(Channel::Ch2) as u16,
-                    self.tim2.get_capture_value(Channel::Ch3) as u16,
-                    self.tim2.get_capture_value(Channel::Ch4) as u16,
-                ]);
-
-                // TIM1: Enable outputs
-                self.tim1.regs_gp16().ccer().write(|w| {
+                // TIM1: Enable complementary outputs
+                self.tim1.regs_advanced().ccer().write(|w| {
                     w.set_ccne(0, true);
                     w.set_ccnp(0, true);
                     w.set_ccne(1, true);
                     w.set_ccnp(1, true);
-                });
-
-                // TIM2: Disable all channels to allow changing ccs bits
-                self.tim2.regs_gp16().ccer().write(|_| ());
-
-                // TIM2: Select alternate mapping with leds
-                pac::AFIO.pcfr1().modify(|w| w.set_tim2_rm(3));
-
-                // TIM2: Configure output compare mode
-                self.tim2.regs_gp16().chctlr_output(0).write(|w| {
-                    w.set_ccs(0, CcmrOutputCcs::OUTPUT);
-                    w.set_ocm(0, Ocm::PWMMODE2);
-                    w.set_ccs(1, CcmrOutputCcs::OUTPUT);
-                    w.set_ocm(1, Ocm::PWMMODE2);
-                });
-                self.tim2.regs_gp16().chctlr_output(1).write(|w| {
-                    w.set_ccs(0, CcmrOutputCcs::OUTPUT);
-                    w.set_ocm(0, Ocm::PWMMODE2);
-                    w.set_ccs(1, CcmrOutputCcs::OUTPUT);
-                    w.set_ocm(1, Ocm::PWMMODE2);
+                    w.set_ccne(2, true);
+                    w.set_ccnp(2, true);
                 });
 
                 // TIM2: Enable outputs
-                self.tim2.regs_gp16().ccer().write(|w| {
+                self.tim2.regs_advanced().ccer().write(|w| {
                     w.set_cce(0, true);
                     w.set_ccp(0, true);
-                    w.set_cce(1, true);
-                    w.set_ccp(1, true);
                     w.set_cce(2, true);
                     w.set_ccp(2, true);
                     w.set_cce(3, true);
@@ -222,69 +142,52 @@ impl TimerDriver {
                 });
 
                 // Set pwm values
-                self.tim1.set_compare_value(Channel::Ch1, self.get_pwm(0) as u32);
-                self.tim1.set_compare_value(Channel::Ch2, self.get_pwm(1) as u32);
-                self.tim2.set_compare_value(Channel::Ch1, self.get_pwm(8) as u32);
-                self.tim2.set_compare_value(Channel::Ch2, self.get_pwm(6) as u32);
-                self.tim2.set_compare_value(Channel::Ch3, self.get_pwm(3) as u32);
-                self.tim2.set_compare_value(Channel::Ch4, self.get_pwm(4) as u32);
+                self.tim1
+                    .set_compare_value(Channel::Ch1, self.get_pwm(6) as u32);
+                self.tim1
+                    .set_compare_value(Channel::Ch2, self.get_pwm(5) as u32);
+                self.tim1
+                    .set_compare_value(Channel::Ch3, self.get_pwm(4) as u32);
+                self.tim2
+                    .set_compare_value(Channel::Ch1, self.get_pwm(9) as u32);
+                self.tim2
+                    .set_compare_value(Channel::Ch3, self.get_pwm(8) as u32);
+                self.tim2
+                    .set_compare_value(Channel::Ch4, self.get_pwm(7) as u32);
 
-                self.btn.set_high_all();
+                // TIM2: Attach led pins
+                critical_section::with(|_| {
+                    pac::GPIOA.cfglr().modify(|w| {
+                        w.set_mode(0, Mode::OUTPUT_50MHZ);
+                        w.set_cnf(0, AF_OPEN_DRAIN_OUT);
+                        w.set_mode(2, Mode::OUTPUT_50MHZ);
+                        w.set_cnf(2, AF_OPEN_DRAIN_OUT);
+                        w.set_mode(3, Mode::OUTPUT_50MHZ);
+                        w.set_cnf(3, AF_OPEN_DRAIN_OUT);
+                    });
+                });
 
                 // TIM1: Attach negative led pins
-                // TIM2: Attach led pins
-                // Set button pins as outputs
-                pac::GPIOA.cfglr().modify(|w| {
-                    w.set_mode(2, Mode::OUTPUT_50MHZ);
-                    w.set_cnf(2, Cnf::AF_OPEN_DRAIN_OUT);
-                });
                 critical_section::with(|_| {
-                    pac::GPIOC.cfglr().modify(|w| {
-                        w.set_mode(1, Mode::OUTPUT_50MHZ);
-                        w.set_cnf(1, Cnf::AF_OPEN_DRAIN_OUT);
+                    pac::GPIOB.cfglr().modify(|w| {
+                        w.set_mode(6, Mode::OUTPUT_50MHZ);
+                        w.set_cnf(6, AF_OPEN_DRAIN_OUT);
                         w.set_mode(7, Mode::OUTPUT_50MHZ);
-                        w.set_cnf(7, Cnf::AF_OPEN_DRAIN_OUT);
-
-                        w.set_mode(0, Mode::OUTPUT_50MHZ);
-                        w.set_cnf(0, Cnf::ANALOG_IN__PUSH_PULL_OUT);
-                    })
+                        w.set_cnf(7, AF_OPEN_DRAIN_OUT);
+                    });
                 });
-                pac::GPIOD.cfglr().modify(|w| {
+                pac::GPIOB.cfghr().modify(|w| {
                     w.set_mode(0, Mode::OUTPUT_50MHZ);
-                    w.set_cnf(0, Cnf::AF_OPEN_DRAIN_OUT);
-                    w.set_mode(5, Mode::OUTPUT_50MHZ);
-                    w.set_cnf(5, Cnf::AF_OPEN_DRAIN_OUT);
-                    w.set_mode(6, Mode::OUTPUT_50MHZ);
-                    w.set_cnf(6, Cnf::AF_OPEN_DRAIN_OUT);
-
-                    w.set_mode(3, Mode::OUTPUT_50MHZ);
-                    w.set_cnf(3, Cnf::ANALOG_IN__PUSH_PULL_OUT);
-                    w.set_mode(4, Mode::OUTPUT_50MHZ);
-                    w.set_cnf(4, Cnf::ANALOG_IN__PUSH_PULL_OUT);
-                    w.set_mode(7, Mode::OUTPUT_50MHZ);
-                    w.set_cnf(7, Cnf::ANALOG_IN__PUSH_PULL_OUT);
+                    w.set_cnf(0, AF_OPEN_DRAIN_OUT);
                 });
-
-                Some((btn_cnt, intfr))
             }
         }
     }
 
     fn advance(&mut self) {
         self.led.set_float_all();
-        let result = self.setup_next_group();
+        self.setup_next_group();
         self.led.set_high(self.row);
-
-        if let Some((btn_cnt, intfr)) = result {
-            buttons::process_samples(
-                buttons::Sample {
-                    start_cnt: self.start_cnt,
-                    btn_cnt,
-                    intfr,
-                },
-                &mut self.fcount,
-            );
-        }
     }
 }
 
@@ -295,14 +198,11 @@ fn TIM1_UP() {
 
     if matrix_driver.tim1.clear_update_interrupt() {
         matrix_driver.advance();
-
-        time::time_driver().advance();
     }
 }
 
 pub fn init(
     led: matrix::Pins<'static>,
-    btn: buttons::Pins<'static>,
 
     tim1: Peri<'static, peripherals::TIM1>,
     tim2: Peri<'static, peripherals::TIM2>,
@@ -310,26 +210,42 @@ pub fn init(
     let tim1 = Timer::new(tim1);
     let tim2 = Timer::new(tim2);
 
+    // remaps: TIM1 remap 2 (0b010), TIM2 remap 0 (0b000)
+    pac::AFIO.pcfr1().modify(|w| {
+        w.set_tim1_rm(2);
+        w.set_tim2_rm(0);
+    });
+
     tim1.regs_basic().atrlr().write_value(CYCLES - 1);
     tim2.regs_basic().atrlr().write_value(CYCLES - 1);
 
-    tim1.regs_gp16().chctlr_output(0).write(|w| {
+    tim1.regs_advanced().chctlr_output(0).write(|w| {
         w.set_ocm(0, Ocm::PWMMODE2);
         w.set_ocm(1, Ocm::PWMMODE2);
     });
-    tim1.regs_gp16().chctlr_output(1).write(|w| {
+    tim1.regs_advanced().chctlr_output(1).write(|w| {
+        w.set_ocm(0, Ocm::PWMMODE2);
         w.set_ocm(1, Ocm::PWMMODE2);
     });
     tim1.regs_advanced().bdtr().write(|w| w.set_moe(true));
+
+    tim2.regs_advanced().chctlr_output(0).write(|w| {
+        w.set_ocm(0, Ocm::PWMMODE2);
+    });
+    tim2.regs_advanced().chctlr_output(1).write(|w| {
+        w.set_ocm(0, Ocm::PWMMODE2);
+        w.set_ocm(1, Ocm::PWMMODE2);
+    });
+    tim2.regs_advanced().bdtr().write(|w| w.set_moe(true));
 
     // Enable interrupt
     tim1.regs_basic().dmaintenr().write(|r| r.set_uie(true));
 
     // Configure tim2 as slave of tim1 (tim1 enable also controls tim2)
-    tim1.regs_gp16().ctlr2().write(|w| w.set_mms(Mms::ENABLE));
-    tim2.regs_gp16().smcfgr().write(|w| w.set_sms(0b101));
+    tim1.regs_advanced().ctlr2().write(|w| w.set_mms(0b001)); // Enable MMS
+    tim2.regs_advanced().smcfgr().write(|w| w.set_sms(0b101));
 
-    tim2.regs_basic().ctlr1().write(|w| {
+    tim2.regs_advanced().ctlr1().write(|w| {
         w.set_arpe(true);
         w.set_dir(Dir::UP);
         w.set_cms(Cms::EDGEALIGNED);
@@ -337,7 +253,7 @@ pub fn init(
         w.set_cen(true);
     });
 
-    tim1.regs_basic().ctlr1().write(|w| {
+    tim1.regs_advanced().ctlr1().write(|w| {
         w.set_arpe(true);
         w.set_dir(Dir::UP);
         w.set_cms(Cms::EDGEALIGNED);
@@ -351,15 +267,11 @@ pub fn init(
         #[allow(static_mut_refs)]
         TIMER_DRIVER.write(TimerDriver {
             led,
-            btn,
             tim1,
             tim2,
 
-            start_cnt: 0,
-            fcount: buttons::Group::default(),
-
-            row: 8,
-            next_group: AltGroup::PosIn,
+            row: matrix::ROWS - 1,
+            next_group: AltGroup::Pos,
         });
 
         hal::interrupt::TIM1_UP.enable();

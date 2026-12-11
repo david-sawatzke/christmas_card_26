@@ -1,3 +1,4 @@
+// TODO move this to tkey!
 use core::{
     future::poll_fn,
     sync::atomic::{AtomicBool, AtomicU8, Ordering},
@@ -21,41 +22,46 @@ static BTN_EVENT_SIGNAL: AtomicU8 = AtomicU8::new(0);
 
 #[derive(Debug)]
 pub struct Pins<'a> {
-    _start: Peri<'a, peripherals::PD7>,
-    _select: Peri<'a, peripherals::PD4>,
-    _l: Peri<'a, peripherals::PC0>,
-    _r: Peri<'a, peripherals::PD3>,
+    _start: Peri<'a, peripherals::PB5>,
+    _select: Peri<'a, peripherals::PB0>,
+    _l: Peri<'a, peripherals::PA5>,
+    _r: Peri<'a, peripherals::PA6>,
 }
 
 impl<'a> Pins<'a> {
     pub fn new(
-        start: Peri<'a, peripherals::PD7>,
-        select: Peri<'a, peripherals::PD4>,
-        l: Peri<'a, peripherals::PC0>,
-        r: Peri<'a, peripherals::PD3>,
+        start: Peri<'a, peripherals::PB5>,
+        select: Peri<'a, peripherals::PB0>,
+        l: Peri<'a, peripherals::PA5>,
+        r: Peri<'a, peripherals::PA6>,
     ) -> Self {
-        Self { _start: start, _select: select, _l: l, _r: r }
+        Self {
+            _start: start,
+            _select: select,
+            _l: l,
+            _r: r,
+        }
     }
 
     pub(super) fn set_high_all(&mut self) {
-        pac::GPIOC.bshr().write(|w| {
+        pac::GPIOB.bshr().write(|w| {
             w.set_bs(0, true);
+            w.set_bs(5, true);
         });
-        pac::GPIOD.bshr().write(|w| {
-            w.set_bs(3, true);
-            w.set_bs(4, true);
-            w.set_bs(7, true);
+        pac::GPIOA.bshr().write(|w| {
+            w.set_bs(5, true);
+            w.set_bs(6, true);
         });
     }
 
     pub(super) fn set_low_all(&mut self) {
-        pac::GPIOC.bshr().write(|w| {
+        pac::GPIOB.bshr().write(|w| {
             w.set_br(0, true);
+            w.set_br(5, true);
         });
-        pac::GPIOD.bshr().write(|w| {
-            w.set_br(3, true);
-            w.set_br(4, true);
-            w.set_br(7, true);
+        pac::GPIOA.bshr().write(|w| {
+            w.set_br(5, true);
+            w.set_br(6, true);
         });
     }
 }
@@ -120,7 +126,9 @@ pub(super) struct Sample {
 pub(super) fn process_samples(sample: Sample, fcount: &mut Group<u8>) {
     let state = BTN_STATE.each_ref().map(|s| s.load(Ordering::Relaxed));
 
-    for (ch, (((prev_state, ext_state), cnt), fcount)) in state.0.iter()
+    for (ch, (((prev_state, ext_state), cnt), fcount)) in state
+        .0
+        .iter()
         .zip(BTN_STATE.0.iter())
         .zip(sample.btn_cnt.0.iter())
         .zip(fcount.0.iter_mut())
