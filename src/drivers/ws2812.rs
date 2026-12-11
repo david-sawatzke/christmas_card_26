@@ -86,14 +86,14 @@ pub struct Ws2812 {
 
 impl Ws2812 {
     pub fn new(
-        _pin: Peri<'static, peripherals::PA9>,
+        _pin: Peri<'static, peripherals::PA7>,
         _spi1: Peri<'static, peripherals::SPI1>,
         _dma1_ch3: Peri<'static, peripherals::DMA1_CH3>,
     ) -> Self {
         // Remap is implicitly set as 0
         pac::GPIOA.cfghr().modify(|w| {
-            w.set_mode(9, pac::gpio::vals::Mode::OUTPUT_50MHZ);
-            w.set_cnf(9, pac::gpio::vals::Cnf::PULL_IN__AF_PUSH_PULL_OUT);
+            w.set_mode(7, pac::gpio::vals::Mode::OUTPUT_50MHZ);
+            w.set_cnf(7, pac::gpio::vals::Cnf::PULL_IN__AF_PUSH_PULL_OUT);
         });
 
         pac::RCC.ahbpcenr().modify(|w| w.set_dma1en(true));
@@ -125,7 +125,8 @@ impl Ws2812 {
         // Wait for previous SPI to be done
         poll_while(|| {
             !hal::interrupt::DMA1_CHANNEL3.is_pending() || pac::SPI1.statr().read().bsy()
-        }).await;
+        })
+        .await;
         hal::interrupt::DMA1_CHANNEL3.unpend();
         compiler_fence(Ordering::Acquire);
 
@@ -139,8 +140,10 @@ impl Ws2812 {
         let tx_dst = pac::SPI1.datar().as_ptr();
         let ch = pac::DMA1.ch(3 - 1);
         ch.par().write_value(tx_dst as u32); // PADDR
-        ch.mar().write_value(spi_dma_buf.as_flattened() as *const _ as *const u16 as u32); // MADDR
-        ch.ndtr().write(|w| w.set_ndt(spi_dma_buf.as_flattened().len() as u16)); // CNTR
+        ch.mar()
+            .write_value(spi_dma_buf.as_flattened() as *const _ as *const u16 as u32); // MADDR
+        ch.ndtr()
+            .write(|w| w.set_ndt(spi_dma_buf.as_flattened().len() as u16)); // CNTR
         compiler_fence(Ordering::Release);
         ch.cr().write(|w| {
             w.set_psize(pac::dma::vals::Size::BITS16);

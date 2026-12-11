@@ -5,6 +5,7 @@ mod builtins;
 mod drivers;
 mod util;
 
+use crate::util::ws2812::FilteredWs2812;
 use ch32_hal as hal;
 use ch32_hal::usbpd::UsbPdPhy;
 use drivers::{logging, nfc, pioc::Pioc, usbpd};
@@ -51,6 +52,9 @@ async fn main(spawner: Spawner) {
     // logging::init_sdi(log::LevelFilter::Info); // Note: not compatible with NFC
     // logging::init_usb(spawner, p.USBFS, p.PC17, p.PC16, log::LevelFilter::Info);
     let _ = &spawner;
+
+    let mut ws2812 = drivers::ws2812::Ws2812::new(p.PA7, p.SPI1, p.DMA1_CH3);
+    let mut filt_ws2812 = FilteredWs2812::new(&mut ws2812);
 
     let mut pin = Output::new(p.PB12, Level::Low, Default::default());
     let mut pioc = Pioc::new(hal::pac::PIOC);
@@ -159,22 +163,23 @@ async fn main(spawner: Spawner) {
     let usb_fut = usb.run();
 
     // Enable MOSFET
-    let mut psu_en = Output::new(p.PA4, Level::Low, Default::default());
+    let mut psu_en = Output::new(p.PB4, Level::Low, Default::default());
 
     // OpAmp & ADC
     // Unlock CMP registers
     hal::pac::OPA.opa_key().write(|w| w.set_opa_key(0x45670123));
     hal::pac::OPA.opa_key().write(|w| w.set_opa_key(0xCDEF89AB));
 
-    // Set PA7 as analog input, recommended for OpAmp input
+    // Set PB3 as analog input, recommended for OpAmp input
     use hal::adc::AdcChannel;
-    let _pa7 = AdcChannel::<hal::peripherals::ADC1>::degrade_adc(p.PA7);
+    // TODO PS3 needs to be an analog input, but isn't an ADC input, so this trick doesn't work
+    // let _pb3 = AdcChannel::<hal::peripherals::ADC1>::degrade_adc(p.PB3);
 
     // Configure OPA2
     hal::pac::OPA.ctlr1().write(|w| {
         w.set_en2(true);
         w.set_mode2(true); // PA2 output
-        w.set_psel2(0); // PA7 input
+        w.set_psel2(0b01); // PB3 input
         w.set_fb_en2(true); // Enable internal feedback resistor
         w.set_nsel2(0b101); // With 16x amplification
         w.set_opa_lock(true); // And lock it again
