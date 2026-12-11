@@ -82,7 +82,7 @@ async fn main(spawner: Spawner) {
                 ],
             )
             .is_ok();
-        log::info!("NFC init ok={} text='{}'", nfc_init_ok, pd_text.as_str());
+        // log::info!("NFC init ok={} text='{}'", nfc_init_ok, pd_text.as_str());
         if nfc_init_ok {
             unsafe {
                 hal::interrupt::PIOC.enable();
@@ -106,14 +106,14 @@ async fn main(spawner: Spawner) {
                             nfc::NdefRecord::Text(pd_text.as_str()),
                         ])
                         .is_ok();
-                    log::info!("NFC updated: '{}' ok={}", pd_text.as_str(), ok);
+                    // log::info!("NFC updated: '{}' ok={}", pd_text.as_str(), ok);
                 }
                 Either3::Second(Some(mv)) => {
-                    log::info!("NFC requesting {} mV via PD", mv);
+                    // log::info!("NFC requesting {} mV via PD", mv);
                     voltage_request.signal(mv);
                 }
                 Either3::Second(None) => {
-                    log::info!("NFC write ignored");
+                    // log::info!("NFC write ignored");
                 }
                 Either3::Third(()) => {
                     pin.toggle();
@@ -156,7 +156,7 @@ async fn main(spawner: Spawner) {
     let mut class = CdcAcmClass::new(&mut builder, &mut state, CdcAcmConfig::new());
 
     let mut logger_class = CdcAcmClass::new(&mut builder, &mut logger_state, CdcAcmConfig::new());
-    let log_fut = embassy_usb_logger::with_class!(1024, log::LevelFilter::Info, logger_class);
+    // let log_fut = embassy_usb_logger::with_class!(1024, log::LevelFilter::Info, logger_class);
     let mut usb = builder.build();
 
     let usb_fut = usb.run();
@@ -208,13 +208,11 @@ async fn main(spawner: Spawner) {
             //   I = U / (16 * 0.03 Ω) = val * 6875 / 4095 = val * 1.679 mA
             // OpAmp contains an offset of ≈27 units
             let current_ma = ((val - start_val) as u32 * 168) / 100;
-            log::info!("ADC val: {} {} {}mA", start_val, val, current_ma);
+            // log::info!("ADC val: {} {} {}mA", start_val, val, current_ma);
         }
     };
 
-    //
-    join::join3(pd_fut, nfc_fut, adc_fut).await;
-    // join::join5(usb_fut, echo_fut, log_fut, nfc_fut, adc_fut).await;
+    join::join4(usb_fut, pd_fut, nfc_fut, adc_fut).await;
 }
 
 struct Disconnected;
@@ -223,7 +221,7 @@ impl From<EndpointError> for Disconnected {
     fn from(val: EndpointError) -> Self {
         match val {
             EndpointError::BufferOverflow => panic!("Buffer overflow"),
-            EndpointError::Disabled => Disconnected,
+            _ => Disconnected,
         }
     }
 }
@@ -239,12 +237,13 @@ async fn echo<'d, T: Instance + 'd, const NR_EP: usize, const SIZE: usize>(
 }
 
 #[panic_handler]
-fn panic(info: &core::panic::PanicInfo) -> ! {
-    if let Some(loc) = info.location() {
-        log::error!("Panic {}:{}", loc.file(), loc.line());
-    } else {
-        log::error!("Panic");
-    }
+fn panic(_info: &core::panic::PanicInfo) -> ! {
+    // ~4 kB
+    // if let Some(loc) = info.location() {
+    //     log::error!("Panic {}:{}", loc.file(), loc.line());
+    // } else {
+    //     log::error!("Panic");
+    // }
     loop {}
 }
 

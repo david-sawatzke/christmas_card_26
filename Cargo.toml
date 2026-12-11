@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-ch32-hal = { git = "https://github.com/ch32-rs/ch32-hal.git", rev = "162e8f620d0d2e4891b59f2160bcd70c81aa46b5", features = [
+ch32-hal = { git = "https://github.com/holly-hacker/ch32-hal.git", rev = "9bc4b3d3102cfa77d97fd53a2d3f49b550da3fac", features = [
     "ch32x035g8u6",
     "memory-x",
     "embassy",
@@ -32,9 +32,9 @@ embassy-executor = { version = "0.10.0", features = [
 embassy-time = "0.5.1"
 embassy-futures = "0.1.2"
 # the ch32-hal unfortunately uses an unreleased version of embassy-usy
-embassy-usb = { git = "https://github.com/embassy-rs/embassy", rev = "e867f1210417a95be666d965a3567b3b2bed3bb9" }
-embassy-usb-driver = { git = "https://github.com/embassy-rs/embassy", rev = "e867f1210417a95be666d965a3567b3b2bed3bb9" }
-embassy-usb-logger = { git = "https://github.com/embassy-rs/embassy", rev = "e867f1210417a95be666d965a3567b3b2bed3bb9" }
+embassy-usb = "0.7.0"
+embassy-usb-driver = "0.3.0"
+#embassy-usb-logger = "0.7.0"
 log = "0.4.34"
 
 [profile.release]
@@ -44,5 +44,3 @@ opt-level = "s" # Be careful before using z, due to the higher inlining limits i
 codegen-units = 1
 panic="abort"
 
-[patch.crates-io]
-embassy-time-driver = { git = "https://github.com/embassy-rs/embassy", rev = "e867f1210417a95be666d965a3567b3b2bed3bb9" }

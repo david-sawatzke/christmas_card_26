@@ -191,7 +191,7 @@ impl DevicePolicyManager for Device<'_> {
         match build_voltage_request(volt, source_capabilities) {
             Some(power_source) => Event::RequestPower(power_source),
             None => {
-                log::warn!("Unsupported PD voltage request: {} mV", volt);
+                // log::warn!("Unsupported PD voltage request: {} mV", volt);
                 Event::None
             }
         }
@@ -207,7 +207,7 @@ pub async fn pd_engine(
     let phy = UsbPdPhy::new_async(usbpd, pc14, pc15, Irq);
     while phy.detect_cc().is_err() {
         publish_status(PdStatus::Legacy5V);
-        log::info!("No CC detected (5V fallback)");
+        // log::info!("No CC detected (5V fallback)");
         Timer::after_millis(200).await;
     }
     publish_status(PdStatus::Negotiating);
@@ -220,7 +220,7 @@ pub async fn pd_engine(
     let driver = UsbpdSinkDriver { usbpd: phy };
     let device = Device { voltage_request };
     let mut sink: Sink<_, EmbassySinkTimer, _> = Sink::new(driver, device);
-    log::info!("Starting USB-PD sink policy engine...");
+    // log::info!("Starting USB-PD sink policy engine...");
     loop {
         let _ = sink.run().await;
         publish_status(PdStatus::Legacy5V);
