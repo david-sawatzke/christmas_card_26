@@ -1,6 +1,7 @@
 #![no_std]
 #![no_main]
 
+pub mod apps;
 mod builtins;
 mod drivers;
 mod util;
@@ -24,6 +25,10 @@ use hal::usb::EndpointDataBuffer64;
 use hal::usbfs::{Driver, Instance};
 use hal::{bind_interrupts, peripherals};
 
+use drivers::{
+    buttons::{self},
+    matrix::{self},
+};
 type MutexType = CriticalSectionRawMutex;
 use embassy_sync::blocking_mutex::raw::CriticalSectionRawMutex;
 use embassy_sync::mutex::Mutex;
