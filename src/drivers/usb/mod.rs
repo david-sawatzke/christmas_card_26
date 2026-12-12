@@ -40,7 +40,7 @@ pub fn init(dp: Peri<'static, PC17>, dm: Peri<'static, PC16>) {
     pac::RCC.ahbpcenr().modify(|w| w.set_usbfsen(true));
 
     let usb_if = UsbIf::new(
-        |_e, _scratchpad, endp, sendtok, usbif| {
+        |endp, sendtok, usbif| {
             if endp == 1 {
                 let mut tsajoystick_keyboard: [u8; 8] = [0x00; 8];
                 let mut nextkc = tsajoystick_keyboard.iter_mut().skip(2);
@@ -52,7 +52,7 @@ pub fn init(dp: Peri<'static, PC17>, dm: Peri<'static, PC16>) {
                     *nextkc.next().unwrap() = 0x50; // Left
                 }
                 unsafe {
-                    usbif.usb_send_data(tsajoystick_keyboard.as_ptr(), 8, 0, sendtok);
+                    usbif.usb_send_data(tsajoystick_keyboard.as_ptr(), 8, sendtok);
                 }
             } else {
                 // If it's a control transfer, empty it.

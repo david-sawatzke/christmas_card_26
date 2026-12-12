@@ -63,14 +63,14 @@ pub struct UsbIf<const EPS: usize> {
     reboot_armed: u32,
     /// SET_ADDRESS: `DEV_AD` latches only once the status stage is ACKed.
     address_armed: u32,
-    usb_handle_user_in_request: fn(*mut UsbEndpoint, *mut u8, i32, u32, &mut Self),
+    usb_handle_user_in_request: fn(i32, u32, &mut Self),
     get_descriptor_info: fn(u32) -> (*const u8, u16),
     eps: [UsbEndpoint; EPS], // ENDPOINTS
 }
 
 impl<const EPS: usize> UsbIf<EPS> {
     pub fn new(
-        usb_handle_user_in_request: fn(*mut UsbEndpoint, *mut u8, i32, u32, &mut Self),
+        usb_handle_user_in_request: fn(i32, u32, &mut Self),
         get_descriptor_info: fn(u32) -> (*const u8, u16),
     ) -> Self {
         Self {
@@ -85,20 +85,13 @@ impl<const EPS: usize> UsbIf<EPS> {
     }
 
     pub fn usb_send_empty(&mut self, token: u32) {
-        unsafe { self.usb_send_data(core::ptr::null(), 0, 0, token) };
+        unsafe { self.usb_send_data(core::ptr::null(), 0, token) };
     }
 
     #[inline(never)]
-    pub unsafe fn usb_send_data(
-        &mut self,
-        data: *const u8,
-        length: u32,
-        poly_function: u32,
-        token: u32,
-    ) {
+    pub unsafe fn usb_send_data(&mut self, data: *const u8, length: u32, token: u32) {
         let ep = self.current_endpoint as usize;
         let dst = self.eps[ep].staging;
-        let _ = poly_function; // TODO remove
         unsafe {
             for i in 0..length as usize {
                 dst.add(i).write_volatile(data.add(i).read_volatile());
@@ -112,7 +105,7 @@ impl<const EPS: usize> UsbIf<EPS> {
         });
     }
 
-    pub unsafe extern "C" fn usb_interrupt_handler(&mut self) {
+    pub unsafe fn usb_interrupt_handler(&mut self) {
         let r = regs();
         let fg = r.int_fg().read();
 
@@ -174,13 +167,7 @@ impl<const EPS: usize> UsbIf<EPS> {
             } else {
                 0b11000011
             };
-            cb(
-                core::ptr::null_mut(),
-                core::ptr::null_mut(),
-                ep as i32,
-                sendtok,
-                self,
-            );
+            cb(ep as i32, sendtok, self);
         }
     }
 
@@ -204,7 +191,7 @@ impl<const EPS: usize> UsbIf<EPS> {
             for (i, b) in raw.iter_mut().enumerate() {
                 *b = unsafe { e.staging.add(i).read_volatile() };
             }
-            let s = unsafe { &*(raw.as_ptr() as *const UsbUrb) };
+            let s = unsafe { (raw.as_ptr() as *const UsbUrb).read() };
             let wvi = s.l_value_lsb_index_msb;
             let w_length = s.w_length;
 
@@ -284,7 +271,7 @@ impl<const EPS: usize> UsbIf<EPS> {
                 }
             };
             if tosend != 0 {
-                unsafe { self.usb_send_data(opaque, tosend, 0, sendtok) };
+                unsafe { self.usb_send_data(opaque, tosend, sendtok) };
             } else {
                 // Zero-length response: status stage of a control write.
                 self.usb_send_empty(sendtok);
@@ -299,20 +286,21 @@ impl<const EPS: usize> UsbIf<EPS> {
         self.current_endpoint = endp;
         let r = regs();
 
-        let e = unsafe { self.eps.get_unchecked_mut(endp as usize) };
-        // usb_pid_handle_ack folded in: the SIE reports the host's ACK with
-        // this same interrupt, so the toggle/count update happens here.
+        let e = &mut self.eps[endp as usize];
         e.toggle_in ^= 1;
         e.count += 1;
-        // Disarm: the packet was consumed. Whatever is staged below re-arms.
-        r.uep01234_ctrl(endp as usize)
-            .modify(|v| v.set_t_res(EpTxResponse::NAK));
-
         let sendtok = if e.toggle_in != 0 {
             0b01001011
         } else {
             0b11000011
         };
+        let opaque = e.opaque;
+        let offset = e.count << 3;
+        let remaining = e.max_len.saturating_sub(offset);
+
+        r.uep01234_ctrl(endp as usize)
+            .modify(|v| v.set_t_res(EpTxResponse::NAK));
+
         if self.reboot_armed == 2 {
             // The status ZLP of the reboot request was ACKed.
 
@@ -328,9 +316,7 @@ impl<const EPS: usize> UsbIf<EPS> {
             PFIC.sctlr().write(|w| w.set_sysreset(true));
             unsafe { unreachable_unchecked() };
         } else if endp != 0 {
-            let staging = e.staging;
-            let e = e as *mut UsbEndpoint;
-            (self.usb_handle_user_in_request)(e, staging, endp as i32, sendtok, self);
+            (self.usb_handle_user_in_request)(endp as i32, sendtok, self);
         } else {
             if self.address_armed != 0 {
                 // The status stage of SET_ADDRESS was ACKed: switch addresses.
@@ -339,18 +325,16 @@ impl<const EPS: usize> UsbIf<EPS> {
                     .write(|v| v.set_mask_usb_addr(self.my_address as u8));
             }
             // Stage the next chunk of the control response (or a ZLP).
-            let tsend = e.opaque;
-            let offset = e.count << 3;
-            let tosend = if (e.max_len - offset) > ENDPOINT0_SIZE {
+            let tosend = if remaining > ENDPOINT0_SIZE {
                 ENDPOINT0_SIZE
             } else {
-                e.max_len - offset
+                remaining
             };
-            let sendnow = tsend.wrapping_add(offset as usize);
+            let sendnow = opaque.wrapping_add(offset as usize);
             if tosend == 0 {
                 self.usb_send_empty(sendtok);
             } else {
-                unsafe { self.usb_send_data(sendnow, tosend, 0, sendtok) };
+                unsafe { self.usb_send_data(sendnow, tosend, sendtok) };
             }
         }
     }
