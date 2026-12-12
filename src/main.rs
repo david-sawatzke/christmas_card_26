@@ -14,16 +14,10 @@ use embassy_executor::Spawner;
 use embassy_futures::join;
 use embassy_futures::select::{Either3, select3};
 use embassy_time::{Duration, Ticker, Timer};
-use embassy_usb::Builder;
-use embassy_usb::class::cdc_acm::device::{CdcAcmClass, Config as CdcAcmConfig, State};
-use embassy_usb::driver::EndpointError;
 use hal::Peri;
 use hal::gpio::{Level, Output};
 use hal::interrupt::InterruptExt;
 use hal::println;
-use hal::usb::EndpointDataBuffer64;
-use hal::usbfs::{Driver, Instance};
-use hal::{bind_interrupts, peripherals};
 
 use drivers::{
     buttons::{self},
@@ -33,10 +27,6 @@ type MutexType = CriticalSectionRawMutex;
 use embassy_sync::blocking_mutex::raw::CriticalSectionRawMutex;
 use embassy_sync::mutex::Mutex;
 use embassy_sync::signal::Signal;
-
-bind_interrupts!(struct Irqs {
-    USBFS => hal::usbfs::InterruptHandler<peripherals::USBFS>;
-});
 
 const MAIN_NFC_URI: &str = "https://fs-ei.de/de/xmas_card/";
 
@@ -128,44 +118,9 @@ async fn main(spawner: Spawner) {
         }
     };
 
-    let mut ep_buffers: [EndpointDataBuffer64; 8] =
-        core::array::from_fn(|_| EndpointDataBuffer64::default());
-    let driver = Driver::new(p.USBFS, p.PC17, p.PC16, &mut ep_buffers);
-
-    let mut config = embassy_usb::Config::new(0xc0de, 0xcafe);
-    config.manufacturer = Some("ch32-rs");
-    config.product = Some("CH32X035 USB serial");
-    config.serial_number = Some("12345678");
-    config.max_power = 100;
-    config.max_packet_size_0 = 64;
-
-    config.device_class = 0x02;
-    config.device_sub_class = 0x02;
-    config.device_protocol = 0x00;
-    config.composite_with_iads = false;
-
-    let mut config_descriptor = [0; 256];
-    let mut bos_descriptor = [0; 256];
-    let mut control_buf = [0; 64];
-    let mut state = State::new();
-    let mut logger_state = State::new();
-
-    let mut builder = Builder::new(
-        driver,
-        config,
-        &mut config_descriptor,
-        &mut bos_descriptor,
-        &mut [],
-        &mut control_buf,
-    );
-    // Create classes on the builder.
-    let mut class = CdcAcmClass::new(&mut builder, &mut state, CdcAcmConfig::new());
-
-    let mut logger_class = CdcAcmClass::new(&mut builder, &mut logger_state, CdcAcmConfig::new());
-    // let log_fut = embassy_usb_logger::with_class!(1024, log::LevelFilter::Info, logger_class);
-    let mut usb = builder.build();
-
-    let usb_fut = usb.run();
+    // USB composite device (CDC-ACM + HID boot keyboard, rv003usb-style
+    // driver on the hardware USBFS SIE). Runs entirely from its interrupt.
+    drivers::usb::init(p.PC17, p.PC16);
 
     // Enable MOSFET
     let mut psu_en = Output::new(p.PB4, Level::Low, Default::default());
@@ -219,28 +174,7 @@ async fn main(spawner: Spawner) {
         }
     };
 
-    join::join4(usb_fut, pd_fut, nfc_fut, adc_fut).await;
-}
-
-struct Disconnected;
-
-impl From<EndpointError> for Disconnected {
-    fn from(val: EndpointError) -> Self {
-        match val {
-            EndpointError::BufferOverflow => panic!("Buffer overflow"),
-            _ => Disconnected,
-        }
-    }
-}
-
-async fn echo<'d, T: Instance + 'd, const NR_EP: usize, const SIZE: usize>(
-    class: &mut CdcAcmClass<'d, Driver<'d, T, NR_EP, SIZE>>,
-) -> Result<(), Disconnected> {
-    let mut buf = [0; 64];
-    loop {
-        let n = class.read_packet(&mut buf).await?;
-        class.write_packet(&buf[..n]).await?;
-    }
+    join::join3(pd_fut, nfc_fut, adc_fut).await;
 }
 
 #[panic_handler]
