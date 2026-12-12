@@ -35,9 +35,9 @@ static DEVICE_DESCRIPTOR: [u8; 18] = [
     18, // Length
     1,  // Type (Device)
     0x10, 0x01, // Spec
-    0x0,  // Device Class
-    0x0,  // Device Subclass
-    0x0,  // Device Protocol  (000 = use config descriptor)
+    0xEF, // Device Class (Miscellaneous: composite device using IAD)
+    0x02, // Device Subclass (Common Class)
+    0x01, // Device Protocol  (Interface Association Descriptor)
     0x08, // Max packet size for EP0 (This has to be 8 because of the USB
     // Low-Speed Standard)
     0x09, 0x12, // ID Vendor
@@ -49,30 +49,104 @@ static DEVICE_DESCRIPTOR: [u8; 18] = [
     1,    // Max number of configurations
 ];
 
+/// Composite CDC-ACM + HID boot keyboard
 #[unsafe(link_section = ".rodata")]
-static CONFIG_DESCRIPTOR: [u8; 34] = [
-    // Mostly stolen from a USB mouse I found.
+static CONFIG_DESCRIPTOR: [u8; 100] = [
     // configuration descriptor, USB spec 9.6.3, page 264-266, Table 9-10
     9, // bLength;
     2, // bDescriptorType;
-    0x22,
-    0x00, // wTotalLength
-    0x01, // bNumInterfaces (Normally 1)
+    0x64,
+    0x00, // wTotalLength (100)
+    0x03, // bNumInterfaces (CDC control, CDC data, HID)
     0x01, // bConfigurationValue
     0x00, // iConfiguration
-    0x80, // bmAttributes (was 0xa0)
+    0x80, // bmAttributes (bus powered)
     0x64, // bMaxPower (200mA)
-    // This descriptor shows how to embed two HIDs, to build a composite HID
-    // device.
-    // Keyboard  (It is unusual that this would be here)
+    // IAD: the CDC function spans interfaces 0 and 1
+    8,
+    0x0B, // bLength, bDescriptorType (IAD)
+    0,    // bFirstInterface
+    2,    // bInterfaceCount
+    0x02, // bFunctionClass (CDC)
+    0x02, // bFunctionSubClass (ACM)
+    0x01, // bFunctionProtocol (AT commands)
+    0,    // iFunction
+    // Interface 0: CDC control
+    9,
+    4,    // bLength, bDescriptorType (Interface)
+    0,    // bInterfaceNumber
+    0,    // bAlternateSetting
+    1,    // bNumEndpoints
+    0x02, // bInterfaceClass (CDC Communication)
+    0x02, // bInterfaceSubClass (ACM)
+    0x01, // bInterfaceProtocol (AT commands)
+    0,    // iInterface
+    // CDC header functional descriptor
+    5,
+    0x24,
+    0x00,
+    0x10,
+    0x01, // bcdCDC 1.10
+    // Call management: data interface is 1
+    5,
+    0x24,
+    0x01,
+    0x00,
+    0x01,
+    // ACM: supports line coding and serial state
+    4,
+    0x24,
+    0x02,
+    0x02,
+    // Union: master interface 0, slave interface 1
+    5,
+    0x24,
+    0x06,
+    0x00,
+    0x01,
+    // CDC notification endpoint (EP4 IN, interrupt)
+    7,    // bLength
+    0x05, // bDescriptorType (Endpoint)
+    0x84, // Endpoint Address
+    0x03, // Attributes (interrupt)
+    0x08,
+    0x00, // Size (8 bytes)
+    10,   // Interval (ms)
+    // Interface 1: CDC data
+    9,
+    4,    // bLength, bDescriptorType (Interface)
+    1,    // bInterfaceNumber
+    0,    // bAlternateSetting
+    2,    // bNumEndpoints
+    0x0A, // bInterfaceClass (CDC Data)
+    0x00, // bInterfaceSubClass
+    0x00, // bInterfaceProtocol
+    0,    // iInterface
+    // Bulk OUT endpoint (EP2)
+    7,
+    0x05,
+    0x02,
+    0x02,
+    0x40,
+    0x00,
+    0x00, // 64 bytes
+    // Bulk IN endpoint (EP3)
+    7,
+    0x05,
+    0x83,
+    0x02,
+    0x40,
+    0x00,
+    0x00, // 64 bytes
+    // Interface 2: HID boot keyboard
     9,    // bLength
     4,    // bDescriptorType
-    0,    // bInterfaceNumber  = 1 instead of 0 -- well make it second.
+    2,    // bInterfaceNumber
     0,    // bAlternateSetting
     1,    // bNumEndpoints
     0x03, // bInterfaceClass (0x03 = HID)
-    0x01, // bInterfaceSubClass
-    0x01, // bInterfaceProtocol (??)
+    0x01, // bInterfaceSubClass (boot)
+    0x01, // bInterfaceProtocol (keyboard)
     0,    // iInterface
     9,    // bLength
     0x21, // bDescriptorType (HID)
@@ -126,7 +200,7 @@ pub fn get_descriptor_info(value: u16, index: u16) -> Option<&'static [u8]> {
         (0x0100, 0x0000) => Some(&DEVICE_DESCRIPTOR),
         (0x0200, 0x0000) => Some(&CONFIG_DESCRIPTOR),
         // For HID Report (0x22), we use the generated desc from the struct above
-        (0x2200, 0x0000) => Some(KeyboardReport::desc()),
+        (0x2200, _) => Some(KeyboardReport::desc()),
         (0x0300, 0x0000) => Some(str_desc(&STR_LANG)),
         (0x0301, 0x0409) => Some(str_desc(&STR_MANUF)),
         (0x0302, 0x0409) => {

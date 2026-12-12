@@ -8,7 +8,7 @@ use qingke_rt::interrupt;
 use usb::UsbIf;
 
 use core::mem::MaybeUninit;
-static mut USB_IF: MaybeUninit<UsbIf<2>> = MaybeUninit::uninit();
+static mut USB_IF: MaybeUninit<UsbIf<5>> = MaybeUninit::uninit();
 
 #[interrupt]
 fn USBFS() {
@@ -52,9 +52,13 @@ pub fn init(dp: Peri<'static, PC17>, dm: Peri<'static, PC16>) {
                     *nextkc.next().unwrap() = 0x50; // Left
                 }
                 usbif.usb_send_data(endp, &tsajoystick_keyboard, sendtok);
-            } else {
-                // If it's a control transfer, empty it.
-                usbif.usb_send_empty(endp, sendtok);
+            }
+        },
+        |endp, data, usbif| {
+            // Echo: Just pipe the data back
+            if endp == 2 {
+                let tok = usbif.usb_in_toggle(3);
+                usbif.usb_send_data(3, data, tok);
             }
         },
         descriptors::get_descriptor_info,

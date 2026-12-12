@@ -27,7 +27,7 @@ use ch32_hal::pac::{FLASH, PFIC, RCC};
 
 use core::hint::unreachable_unchecked;
 
-const ENDPOINT0_SIZE: u32 = 8;
+const ENDPOINT0_SIZE: usize = 8;
 
 /// Handshake for reboot-to-bootloader
 enum RebootHandshake {
@@ -98,12 +98,17 @@ mod request {
     pub const GET_STATUS: u8 = 0x00;
     pub const SET_ADDRESS: u8 = 0x05;
     pub const GET_DESCRIPTOR: u8 = 0x06;
+    pub const GET_CONFIGURATION: u8 = 0x08;
     pub const SET_CONFIGURATION: u8 = 0x09;
     pub const SET_INTERFACE: u8 = 0x0B;
     // HID class requests:
     pub const SET_REPORT: u8 = 0x09;
     pub const SET_IDLE: u8 = 0x0A;
     pub const SET_PROTOCOL: u8 = 0x0B;
+    // CDC ACM class requests:
+    pub const SET_LINE_CODING: u8 = 0x20;
+    pub const GET_LINE_CODING: u8 = 0x21;
+    pub const SET_CONTROL_LINE_STATE: u8 = 0x22;
 }
 
 mod request_type {
@@ -113,13 +118,17 @@ mod request_type {
     pub const STANDARD_IN: u8 = 0x80;
     /// Class request, data phase host-to-device.
     pub const CLASS_OUT: u8 = 0x20;
+    /// Class request, data phase device-to-host.
+    pub const CLASS_IN: u8 = 0xA0;
 }
 
 pub(crate) struct UsbIf<const EPS: usize> {
     /// SET_ADDRESS: `DEV_AD` latches only once the status stage is ACKed.
     pending_address: Option<u8>,
+    config_value: u8,
     reboot: RebootHandshake,
     usb_handle_user_in_request: fn(usize, DataToggle, &mut Self),
+    usb_handle_user_out_request: fn(usize, &[u8], &mut Self),
     get_descriptor_info: fn(u16, u16) -> Option<&'static [u8]>,
     eps: [UsbEndpoint; EPS], // ENDPOINTS
 }
@@ -127,15 +136,23 @@ pub(crate) struct UsbIf<const EPS: usize> {
 impl<const EPS: usize> UsbIf<EPS> {
     pub(crate) fn new(
         usb_handle_user_in_request: fn(usize, DataToggle, &mut Self),
+        usb_handle_user_out_request: fn(usize, &[u8], &mut Self),
         get_descriptor_info: fn(u16, u16) -> Option<&'static [u8]>,
     ) -> Self {
         Self {
             pending_address: None,
+            config_value: 0,
             reboot: RebootHandshake::Idle,
             usb_handle_user_in_request,
+            usb_handle_user_out_request,
             get_descriptor_info,
             eps: core::array::from_fn(|ep| UsbEndpoint::new(ep_staging(ep))),
         }
+    }
+
+    /// Data toggle the next IN packet on `ep` must carry.
+    pub(crate) fn usb_in_toggle(&self, ep: usize) -> DataToggle {
+        self.eps[ep].toggle_in
     }
 
     pub(crate) fn usb_send_empty(&mut self, ep: usize, token: DataToggle) {
@@ -160,34 +177,30 @@ impl<const EPS: usize> UsbIf<EPS> {
         let r = regs();
         let fg = r.int_fg().read();
 
-        if fg.bus_rst() {
-            r.int_fg().write(|w| w.set_bus_rst(true)); // w1c
-            self.bus_reset();
-        }
-        if fg.fifo_ov() {
-            r.int_fg().write(|w| w.set_fifo_ov(true));
-        }
-        if fg.suspend() {
-            r.int_fg().write(|w| w.set_suspend(true));
-        }
         if fg.transfer() {
             let st = r.int_st().read();
-            // Clear first: while UIF_TRANSFER is set the SIE NAKs everything (INT_BUSY).
-            r.int_fg().write(|w| w.set_transfer(true));
             match st.mask_token() {
-                UsbToken::SETUP if st.setup_act() => self.handle_setup(0),
-                UsbToken::IN => self.handle_in(st.mask_uis_endp() as u32),
-                UsbToken::OUT if st.tog_ok() => {
-                    self.handle_out(st.mask_uis_endp() as u32);
-                }
-                _ => {} // SOF, spurious SETUP edges, dropped toggles
+                UsbToken::SETUP if st.setup_act() => self.handle_setup(),
+                UsbToken::IN => self.handle_in(st.mask_uis_endp() as usize),
+                UsbToken::OUT => self.handle_out(st.mask_uis_endp() as usize, st.tog_ok()),
+                _ => {} // SOF, spurious SETUP edges
             }
+            // Clear only after the event is handled
+            r.int_fg().write(|w| w.set_transfer(true));
+        } else if fg.bus_rst() {
+            r.int_fg().write(|w| w.set_bus_rst(true)); // w1c
+            self.bus_reset();
+        } else if fg.fifo_ov() {
+            r.int_fg().write(|w| w.set_fifo_ov(true));
+        } else if fg.suspend() {
+            r.int_fg().write(|w| w.set_suspend(true));
         }
     }
 
     fn bus_reset(&mut self) {
         let r = regs();
         self.pending_address = None;
+        self.config_value = 0;
         self.reboot = RebootHandshake::Idle;
         r.dev_ad().write(|v| v.set_mask_usb_addr(0));
         for e in &mut self.eps {
@@ -195,12 +208,9 @@ impl<const EPS: usize> UsbIf<EPS> {
             e.toggle_in = DataToggle::Data0;
             e.response = None;
         }
-        r.uep01234_ctrl(0).write(|v| {
-            v.set_r_tog(false);
-            v.set_r_res(EpRxResponse::ACK);
-            v.set_t_tog(false);
-            v.set_t_res(EpTxResponse::NAK);
-        });
+        for ep in 0..self.eps.len() {
+            reset_ep_ctrl(r, ep);
+        }
 
         let cb = self.usb_handle_user_in_request;
         for ep in 1..self.eps.len() {
@@ -208,18 +218,23 @@ impl<const EPS: usize> UsbIf<EPS> {
         }
     }
 
-    fn handle_setup(&mut self, endp: u32) {
+    fn handle_setup(&mut self) {
         let r = regs();
         let mut stall = false;
 
         {
-            let e = &mut self.eps[endp as usize];
+            let e = &mut self.eps[0];
             e.toggle_in = DataToggle::Data1; // responses start at DATA1
             e.sent = 0;
             e.response = None;
 
-            // The next OUT on EP0 (data stage or status ZLP) always carries DATA1
-            r.uep01234_ctrl(endp as usize).modify(|v| v.set_r_tog(true));
+            // The next OUT on EP0 (data stage or status ZLP) always carries
+            // DATA1, and a fresh SETUP accepts it again — clearing any STALL
+            // a previous unsupported request left on the OUT side.
+            r.uep01234_ctrl(0).modify(|v| {
+                v.set_r_tog(true);
+                v.set_r_res(EpRxResponse::ACK);
+            });
 
             // Snapshot the request by value (SetupPacket is packed, align 1) —
             // the next SETUP could overwrite the buffer.
@@ -229,16 +244,23 @@ impl<const EPS: usize> UsbIf<EPS> {
                 (request_type::STANDARD_OUT, request::SET_ADDRESS) => {
                     self.pending_address = Some(p.value as u8);
                 }
-                (
-                    request_type::STANDARD_OUT,
-                    request::SET_CONFIGURATION | request::SET_INTERFACE,
-                ) => {
-                    // Nothing to do: the status ZLP below completes it.
+                (request_type::STANDARD_OUT, request::SET_CONFIGURATION) => {
+                    self.config_value = p.value as u8;
+                }
+                (request_type::STANDARD_OUT, request::SET_INTERFACE) => {
+                    // No alternate settings: the status ZLP completes it.
                 }
                 (request_type::STANDARD_IN, request::GET_STATUS) => {
                     // Bus-powered, no remote wakeup: two zero bytes.
                     let len = (p.length as usize).min(2);
                     e.response = Some(&GET_STATUS_RESP[..len]);
+                }
+                (request_type::STANDARD_IN, request::GET_CONFIGURATION) => {
+                    // SAFETY: single-byte staging cell only touched in the ISR.
+                    unsafe { GET_CONFIG_RESP[0] = self.config_value };
+                    let len = (p.length as usize).min(1);
+                    let resp: &'static [u8; 1] = unsafe { &*(&raw const GET_CONFIG_RESP) };
+                    e.response = Some(&resp[..len]);
                 }
                 (request_type::STANDARD_IN, request::GET_DESCRIPTOR) => {
                     match (self.get_descriptor_info)(p.value, p.index) {
@@ -263,6 +285,16 @@ impl<const EPS: usize> UsbIf<EPS> {
                 (request_type::CLASS_OUT, request::SET_IDLE | request::SET_PROTOCOL) => {
                     // Boot keyboard: accepted, no state kept.
                 }
+                (
+                    request_type::CLASS_OUT,
+                    request::SET_LINE_CODING | request::SET_CONTROL_LINE_STATE,
+                ) => {
+                    // CDC ACM: accepted, no state kept.
+                }
+                (request_type::CLASS_IN, request::GET_LINE_CODING) => {
+                    let len = (p.length as usize).min(LINE_CODING.len());
+                    e.response = Some(&LINE_CODING[..len]);
+                }
                 _ => stall = true,
             }
         }
@@ -278,22 +310,22 @@ impl<const EPS: usize> UsbIf<EPS> {
                 v.set_r_res(EpRxResponse::STALL);
             });
         } else {
-            let toggle = self.eps[endp as usize].toggle_in;
-            let chunk = self.eps[endp as usize].next_chunk(ENDPOINT0_SIZE as usize);
-            self.usb_send_data(endp as usize, chunk, toggle);
+            let toggle = self.eps[0].toggle_in;
+            let chunk = self.eps[0].next_chunk(ENDPOINT0_SIZE);
+            self.usb_send_data(0, chunk, toggle);
         }
     }
 
-    fn handle_in(&mut self, endp: u32) {
-        if endp as usize >= self.eps.len() {
+    fn handle_in(&mut self, endp: usize) {
+        if endp >= self.eps.len() {
             return; // stale INT_ST can report an endpoint we don't have
         }
         let r = regs();
 
-        let e = &mut self.eps[endp as usize];
+        let e = &mut self.eps[endp];
         e.toggle_in = e.toggle_in.flip();
         let sendtok = e.toggle_in;
-        r.uep01234_ctrl(endp as usize)
+        r.uep01234_ctrl(endp)
             .modify(|v| v.set_t_res(EpTxResponse::NAK));
 
         if matches!(self.reboot, RebootHandshake::MagicSeen) {
@@ -311,28 +343,34 @@ impl<const EPS: usize> UsbIf<EPS> {
             PFIC.sctlr().write(|w| w.set_sysreset(true));
             unsafe { unreachable_unchecked() };
         } else if endp != 0 {
-            (self.usb_handle_user_in_request)(endp as usize, sendtok, self);
+            (self.usb_handle_user_in_request)(endp, sendtok, self);
         } else {
             if let Some(addr) = self.pending_address.take() {
                 // The status stage of SET_ADDRESS was ACKed: switch addresses.
                 r.dev_ad().write(|v| v.set_mask_usb_addr(addr));
             }
             // Stage the next chunk of the control response (or a ZLP).
-            let chunk = self.eps[endp as usize].next_chunk(ENDPOINT0_SIZE as usize);
-            self.usb_send_data(endp as usize, chunk, sendtok);
+            let chunk = self.eps[endp].next_chunk(ENDPOINT0_SIZE);
+            self.usb_send_data(endp, chunk, sendtok);
         }
     }
 
-    fn handle_out(&mut self, endp: u32) {
-        if endp as usize >= self.eps.len() {
+    fn handle_out(&mut self, endp: usize, tog_ok: bool) {
+        if endp >= self.eps.len() {
+            return;
+        }
+        // UIS_TOG_OK is only checked on EP0 (as in the EVT/ch32fun/ch32-hal):
+        // off EP0 this SIE reports it unreliably, and dropping a valid OUT
+        // there would desync the data toggle (the host still ACKs it).
+        if endp == 0 && !tog_ok {
             return;
         }
         let r = regs();
 
-        r.uep01234_ctrl(endp as usize)
+        r.uep01234_ctrl(endp)
             .modify(|v| v.set_r_tog(!v.r_tog()));
 
-        let data = self.eps[endp as usize].staging;
+        let data = self.eps[endp].staging;
         if !matches!(self.reboot, RebootHandshake::Idle) {
             // SAFETY: the staging buffer is 64 bytes so it's always in-bounds
             let payload = unsafe { core::slice::from_raw_parts(data, BOOTLOADER_MAGIC.len()) };
@@ -345,6 +383,12 @@ impl<const EPS: usize> UsbIf<EPS> {
         if endp == 0 {
             // The control write is done: answer its status stage with a ZLP.
             self.usb_send_empty(0, self.eps[0].toggle_in);
+        } else {
+            let len = (r.rx_len().read().0 as usize).min(64);
+            // SAFETY: the SIE just wrote `len` (≤ 64) bytes into this
+            // endpoint's 64-byte staging buffer.
+            let data = unsafe { core::slice::from_raw_parts(data as *const u8, len) };
+            (self.usb_handle_user_out_request)(endp, data, self);
         }
     }
 }
@@ -358,19 +402,56 @@ fn regs() -> pac::usb::Usbd {
 #[repr(C, align(4))]
 struct EpBuffer([u8; 64]);
 
-const NUM_STAGING_BUFS: usize = 2; // EP0 control, EP1 keyboard IN
+/// Index: 0 = EP0, 1 = EP4, 2 = EP1, 3 = EP2, 4 = EP3. EP4 has no DMA
+/// register of its own and sits at UEP0_DMA+64 (RM Table 18-2), directly
+/// behind EP0's buffer.
+const NUM_STAGING_BUFS: usize = 5;
 
-static mut EP_BUFS: [EpBuffer; NUM_STAGING_BUFS] = [EpBuffer([0; 64]), EpBuffer([0; 64])];
+static mut EP_BUFS: [EpBuffer; NUM_STAGING_BUFS] = [
+    EpBuffer([0; 64]),
+    EpBuffer([0; 64]),
+    EpBuffer([0; 64]),
+    EpBuffer([0; 64]),
+    EpBuffer([0; 64]),
+];
+
+fn ep_buf_index(ep: usize) -> usize {
+    match ep {
+        0 => 0,
+        4 => 1,
+        e => e + 1,
+    }
+}
 
 /// GET_STATUS response: bus-powered, no remote wakeup.
 static GET_STATUS_RESP: [u8; 2] = [0x00, 0x00];
+
+/// GET_CONFIGURATION response: filled in from `UsbIf::config_value`.
+static mut GET_CONFIG_RESP: [u8; 1] = [0x00];
+
+/// GET_LINE_CODING response: 115200 baud, 8N1.
+static LINE_CODING: [u8; 7] = [0x00, 0xC2, 0x01, 0x00, 0x00, 0x00, 0x08];
 
 /// Feature-report payload that arms the built-in bootloader.
 const BOOTLOADER_MAGIC: [u8; 7] = [0xfd, 0x12, 0x34, 0xaa, 0xbb, 0xcc, 0xdd];
 
 fn ep_staging(ep: usize) -> *mut u8 {
-    debug_assert!(ep < NUM_STAGING_BUFS, "no staging buffer for this endpoint");
-    unsafe { (&raw mut EP_BUFS[ep]) as *mut u8 }
+    debug_assert!(ep < 5, "no staging buffer for this endpoint");
+    unsafe { (&raw mut EP_BUFS[ep_buf_index(ep)]) as *mut u8 }
+}
+
+/// EP0 (SETUP/data) and EP2 (CDC bulk OUT) accept OUT packets; the rest NAK.
+fn reset_ep_ctrl(r: pac::usb::Usbd, ep: usize) {
+    r.uep01234_ctrl(ep).write(|v| {
+        v.set_r_tog(false);
+        v.set_r_res(if ep == 0 || ep == 2 {
+            EpRxResponse::ACK
+        } else {
+            EpRxResponse::NAK
+        });
+        v.set_t_tog(false);
+        v.set_t_res(EpTxResponse::NAK);
+    });
 }
 
 /// Bring the USBFS up in device mode (mirrors ch32-hal)
@@ -399,26 +480,25 @@ pub fn usbfs_init() {
     });
 
     // SAFETY: read-only address computation on the staging buffers.
-    let ep0 = unsafe { (&raw const EP_BUFS[0]) as usize };
-    let ep1 = unsafe { (&raw const EP_BUFS[1]) as usize };
-    r.uep0123_dma(0).write(|v| v.set_buf_addr(ep0 as u16));
-    r.uep0123_dma(1).write(|v| v.set_buf_addr(ep1 as u16));
+    for ep in 0..4 {
+        let addr = unsafe { (&raw const EP_BUFS[ep_buf_index(ep)]) as usize };
+        r.uep0123_dma(ep).write(|v| v.set_buf_addr(addr as u16));
+    }
 
-    r.uep4_1_mod().modify(|v| v.set_tx_en(1, true)); // EP1 IN (keyboard)
+    r.uep4_1_mod().modify(|v| {
+        v.set_tx_en(1, true); // EP1 IN (keyboard)
+        v.set_tx_en(0, true); // EP4 IN (CDC notification)
+    });
+    r.uep2_3_mod().modify(|v| {
+        v.set_rx_en(0, true); // EP2 OUT (CDC bulk)
+        v.set_tx_en(1, true); // EP3 IN (CDC bulk)
+    });
 
-    // EP0 answers SETUP; EP1 NAKs until the first bus reset re-arms it.
-    r.uep01234_ctrl(0).write(|v| {
-        v.set_r_tog(false);
-        v.set_r_res(EpRxResponse::ACK);
-        v.set_t_tog(false);
-        v.set_t_res(EpTxResponse::NAK);
-    });
-    r.uep01234_ctrl(1).write(|v| {
-        v.set_r_tog(false);
-        v.set_r_res(EpRxResponse::NAK);
-        v.set_t_tog(false);
-        v.set_t_res(EpTxResponse::NAK);
-    });
+    // EP0 answers SETUP, EP2 accepts bulk OUT; the rest NAK until armed
+    // (EP1 is re-armed by the first bus reset).
+    for ep in 0..5 {
+        reset_ep_ctrl(r, ep);
+    }
 
     // Clear flags latched while the pull-up was already up.
     r.int_fg().write(|w| {
