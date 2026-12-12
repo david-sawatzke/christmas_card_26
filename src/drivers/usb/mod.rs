@@ -1,3 +1,4 @@
+pub mod cdc;
 pub mod descriptors;
 pub mod usb;
 use crate::drivers::buttons::{Button, Buttons};
@@ -54,13 +55,12 @@ pub fn init(dp: Peri<'static, PC17>, dm: Peri<'static, PC16>) {
                 usbif.usb_send_data(endp, &tsajoystick_keyboard, sendtok);
             }
         },
-        |endp, data, usbif| {
-            // Echo: Just pipe the data back
+        |endp, data, _usbif| {
             if endp == 2 {
-                let tok = usbif.usb_in_toggle(3);
-                usbif.usb_send_data(3, data, tok);
+                cdc::push_rx(data);
             }
         },
+        |usbif| cdc::poll_tx(usbif),
         descriptors::get_descriptor_info,
     );
 

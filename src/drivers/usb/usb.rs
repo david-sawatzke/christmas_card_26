@@ -129,6 +129,7 @@ pub(crate) struct UsbIf<const EPS: usize> {
     reboot: RebootHandshake,
     usb_handle_user_in_request: fn(usize, DataToggle, &mut Self),
     usb_handle_user_out_request: fn(usize, &[u8], &mut Self),
+    usb_handle_poll: fn(&mut Self),
     get_descriptor_info: fn(u16, u16) -> Option<&'static [u8]>,
     eps: [UsbEndpoint; EPS], // ENDPOINTS
 }
@@ -137,6 +138,7 @@ impl<const EPS: usize> UsbIf<EPS> {
     pub(crate) fn new(
         usb_handle_user_in_request: fn(usize, DataToggle, &mut Self),
         usb_handle_user_out_request: fn(usize, &[u8], &mut Self),
+        usb_handle_poll: fn(&mut Self),
         get_descriptor_info: fn(u16, u16) -> Option<&'static [u8]>,
     ) -> Self {
         Self {
@@ -145,6 +147,7 @@ impl<const EPS: usize> UsbIf<EPS> {
             reboot: RebootHandshake::Idle,
             usb_handle_user_in_request,
             usb_handle_user_out_request,
+            usb_handle_poll,
             get_descriptor_info,
             eps: core::array::from_fn(|ep| UsbEndpoint::new(ep_staging(ep))),
         }
@@ -153,6 +156,11 @@ impl<const EPS: usize> UsbIf<EPS> {
     /// Data toggle the next IN packet on `ep` must carry.
     pub(crate) fn usb_in_toggle(&self, ep: usize) -> DataToggle {
         self.eps[ep].toggle_in
+    }
+
+    /// Whether an IN packet is still armed on `ep`
+    pub(crate) fn usb_in_armed(&self, ep: usize) -> bool {
+        regs().uep01234_ctrl(ep).read().t_res() == EpTxResponse::ACK
     }
 
     pub(crate) fn usb_send_empty(&mut self, ep: usize, token: DataToggle) {
@@ -195,6 +203,8 @@ impl<const EPS: usize> UsbIf<EPS> {
         } else if fg.suspend() {
             r.int_fg().write(|w| w.set_suspend(true));
         }
+
+        (self.usb_handle_poll)(self);
     }
 
     fn bus_reset(&mut self) {
@@ -367,8 +377,7 @@ impl<const EPS: usize> UsbIf<EPS> {
         }
         let r = regs();
 
-        r.uep01234_ctrl(endp)
-            .modify(|v| v.set_r_tog(!v.r_tog()));
+        r.uep01234_ctrl(endp).modify(|v| v.set_r_tog(!v.r_tog()));
 
         let data = self.eps[endp].staging;
         if !matches!(self.reboot, RebootHandshake::Idle) {

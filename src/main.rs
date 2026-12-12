@@ -36,17 +36,15 @@ fn PIOC() {
 }
 
 #[embassy_executor::main(entry = "qingke_rt::entry")]
-async fn main(spawner: Spawner) {
+async fn main(_spawner: Spawner) {
     let mut cfg = hal::Config::default();
     cfg.rcc = hal::rcc::Config::SYSCLK_FREQ_48MHZ_HSI;
     let p = hal::init(cfg);
     let mut delay = hal::delay::Delay;
 
     // Debug logging backend — uncomment at most one (or comment all out to disable):
-    logging::init_usart(p.USART1, p.PB10, log::LevelFilter::Info);
+    // logging::init_usart(p.USART1, p.PB10, log::LevelFilter::Info);
     // logging::init_sdi(log::LevelFilter::Info); // Note: not compatible with NFC
-    // logging::init_usb(spawner, p.USBFS, p.PC17, p.PC16, log::LevelFilter::Info);
-    let _ = &spawner;
 
     let mut ws2812 = drivers::ws2812::Ws2812::new(p.PA7, p.SPI1, p.DMA1_CH3);
     let mut filt_ws2812 = FilteredWs2812::new(&mut ws2812);
@@ -118,9 +116,12 @@ async fn main(spawner: Spawner) {
         }
     };
 
-    // USB composite device (CDC-ACM + HID boot keyboard, rv003usb-style
-    // driver on the hardware USBFS SIE). Runs entirely from its interrupt.
+    // USB composite device (CDC-ACM + HID). Runs entirely from its interrupt
     drivers::usb::init(p.PC17, p.PC16);
+    // Log over USB after it has been initialized
+    logging::init_usb(log::LevelFilter::Info);
+
+    log::info!("Xmas Card 26 booted!");
 
     // Enable MOSFET
     let mut psu_en = Output::new(p.PB4, Level::Low, Default::default());

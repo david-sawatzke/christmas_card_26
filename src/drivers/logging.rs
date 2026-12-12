@@ -1,10 +1,7 @@
 use core::fmt::Write as _;
 
 use ch32_hal as hal;
-use embassy_executor::Spawner;
 use hal::{Peri, peripherals};
-
-const USB_LOG_BUF_SIZE: usize = 1024;
 
 struct UsartWriter;
 
@@ -64,6 +61,36 @@ impl log::Log for SdiLogger {
 pub fn init_sdi(level: log::LevelFilter) {
     static LOGGER: SdiLogger = SdiLogger;
     hal::debug::SDIPrint::enable();
+    unsafe {
+        let _ = log::set_logger_racy(&LOGGER).map(|()| log::set_max_level_racy(level));
+    }
+}
+
+struct CdcLogger;
+
+impl log::Log for CdcLogger {
+    fn enabled(&self, _metadata: &log::Metadata) -> bool {
+        true
+    }
+
+    fn log(&self, record: &log::Record) {
+        let _ = write!(
+            crate::drivers::usb::cdc::Writer,
+            "[{}] {}\r\n",
+            record.level(),
+            record.args()
+        );
+    }
+
+    fn flush(&self) {}
+}
+
+/// USB CDC-ACM log backend.
+///
+/// Requires `drivers::usb::init` (which starts the console) to have run
+/// first. Output is dropped while the host is not attached or reading.
+pub fn init_usb(level: log::LevelFilter) {
+    static LOGGER: CdcLogger = CdcLogger;
     unsafe {
         let _ = log::set_logger_racy(&LOGGER).map(|()| log::set_max_level_racy(level));
     }
