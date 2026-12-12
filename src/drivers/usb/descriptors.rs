@@ -116,46 +116,27 @@ static STR_PROD: UsbStringDesc<12> = make_string(&utf16!("Xmas Card 25"));
 static STR_SERIAL: UsbStringDesc<0> = make_string(&utf16!(""));
 static STR_ERR: UsbStringDesc<1> = make_string(&utf16!("E"));
 
-pub fn get_descriptor_info(w_value: u32) -> (*const u8, u16) {
-    let slice: &[u8] = match w_value {
-        0x00000100 => &DEVICE_DESCRIPTOR,
-        0x00000200 => &CONFIG_DESCRIPTOR,
-        // For HID Report (0x22), we use the generated desc from the struct above
-        0x00002200 => KeyboardReport::desc(),
-        0x00000300 => unsafe {
-            // Cast struct to u8 slice for transmission
-            core::slice::from_raw_parts(
-                &STR_LANG as *const _ as *const u8,
-                STR_LANG.b_length as usize,
-            )
-        },
-        0x04090301 => unsafe {
-            core::slice::from_raw_parts(
-                &STR_MANUF as *const _ as *const u8,
-                STR_MANUF.b_length as usize,
-            )
-        },
-        0x04090302 => unsafe {
-            if KeyboardReport::desc().len() != KBD_DESC_LEN {
-                core::slice::from_raw_parts(
-                    &STR_ERR as *const _ as *const u8,
-                    STR_ERR.b_length as usize,
-                )
-            } else {
-                core::slice::from_raw_parts(
-                    &STR_PROD as *const _ as *const u8,
-                    STR_PROD.b_length as usize,
-                )
-            }
-        },
-        0x04090303 => unsafe {
-            core::slice::from_raw_parts(
-                &STR_SERIAL as *const _ as *const u8,
-                STR_SERIAL.b_length as usize,
-            )
-        },
-        _ => &[], // Return empty slice for null/not found
-    };
+/// View a string descriptor struct as the raw bytes to transmit.
+fn str_desc<const N: usize>(s: &'static UsbStringDesc<N>) -> &'static [u8] {
+    unsafe { core::slice::from_raw_parts(s as *const _ as *const u8, s.b_length as usize) }
+}
 
-    (slice.as_ptr(), slice.len() as u16)
+pub fn get_descriptor_info(value: u16, index: u16) -> Option<&'static [u8]> {
+    match (value, index) {
+        (0x0100, 0x0000) => Some(&DEVICE_DESCRIPTOR),
+        (0x0200, 0x0000) => Some(&CONFIG_DESCRIPTOR),
+        // For HID Report (0x22), we use the generated desc from the struct above
+        (0x2200, 0x0000) => Some(KeyboardReport::desc()),
+        (0x0300, 0x0000) => Some(str_desc(&STR_LANG)),
+        (0x0301, 0x0409) => Some(str_desc(&STR_MANUF)),
+        (0x0302, 0x0409) => {
+            if KeyboardReport::desc().len() != KBD_DESC_LEN {
+                Some(str_desc(&STR_ERR))
+            } else {
+                Some(str_desc(&STR_PROD))
+            }
+        }
+        (0x0303, 0x0409) => Some(str_desc(&STR_SERIAL)),
+        _ => None,
+    }
 }

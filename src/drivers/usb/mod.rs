@@ -51,12 +51,10 @@ pub fn init(dp: Peri<'static, PC17>, dm: Peri<'static, PC16>) {
                 if Buttons::get(Button::L) {
                     *nextkc.next().unwrap() = 0x50; // Left
                 }
-                unsafe {
-                    usbif.usb_send_data(tsajoystick_keyboard.as_ptr(), 8, sendtok);
-                }
+                usbif.usb_send_data(endp, &tsajoystick_keyboard, sendtok);
             } else {
                 // If it's a control transfer, empty it.
-                usbif.usb_send_empty(sendtok);
+                usbif.usb_send_empty(endp, sendtok);
             }
         },
         descriptors::get_descriptor_info,
