@@ -1,70 +1,24 @@
-// TODO move this to tkey!
 use core::{
     future::poll_fn,
     sync::atomic::{AtomicBool, AtomicU8, Ordering},
     task::Poll,
 };
 
-use ch32_hal::{Peri, pac, peripherals};
-
-const HIST_LOW: u16 = 65;
-const HIST_HIGH: u16 = 70;
+/// Consecutive TKEY samples beyond the threshold to confirm a state change
 const FILT_LEN: u8 = 16;
+/// TODO tune on HW
+const PRESS_DIV: u16 = 4;
+const RELEASE_DIV: u16 = 8;
+const BASELINE_SHIFT: u32 = 8;
 
-static BTN_STATE: Group<AtomicBool> = Group([
+static BTN_STATE: [AtomicBool; 4] = [
     AtomicBool::new(false),
     AtomicBool::new(false),
     AtomicBool::new(false),
     AtomicBool::new(false),
-]);
+];
 
 static BTN_EVENT_SIGNAL: AtomicU8 = AtomicU8::new(0);
-
-#[derive(Debug)]
-pub struct Pins<'a> {
-    _start: Peri<'a, peripherals::PB5>,
-    _select: Peri<'a, peripherals::PB0>,
-    _l: Peri<'a, peripherals::PA5>,
-    _r: Peri<'a, peripherals::PA6>,
-}
-
-impl<'a> Pins<'a> {
-    pub fn new(
-        start: Peri<'a, peripherals::PB5>,
-        select: Peri<'a, peripherals::PB0>,
-        l: Peri<'a, peripherals::PA5>,
-        r: Peri<'a, peripherals::PA6>,
-    ) -> Self {
-        Self {
-            _start: start,
-            _select: select,
-            _l: l,
-            _r: r,
-        }
-    }
-
-    pub(super) fn set_high_all(&mut self) {
-        pac::GPIOB.bshr().write(|w| {
-            w.set_bs(0, true);
-            w.set_bs(5, true);
-        });
-        pac::GPIOA.bshr().write(|w| {
-            w.set_bs(5, true);
-            w.set_bs(6, true);
-        });
-    }
-
-    pub(super) fn set_low_all(&mut self) {
-        pac::GPIOB.bshr().write(|w| {
-            w.set_br(0, true);
-            w.set_br(5, true);
-        });
-        pac::GPIOA.bshr().write(|w| {
-            w.set_br(5, true);
-            w.set_br(6, true);
-        });
-    }
-}
 
 #[derive(Debug, Eq, PartialEq, Clone, Copy)]
 #[repr(usize)]
@@ -95,66 +49,53 @@ pub struct Event {
     pub pressed: bool,
 }
 
-#[derive(Debug, Eq, PartialEq, Clone, Copy, Default)]
-pub(super) struct Group<T>(pub [T; 4]);
-
-impl<T> Group<T> {
-    pub const fn get(&self, btn: Button) -> &T {
-        &self.0[btn as usize]
-    }
-
-    pub fn _set(&mut self, btn: Button, val: T) {
-        self.0[btn as usize] = val;
-    }
-
-    pub const fn each_ref(&self) -> Group<&T> {
-        Group(self.0.each_ref())
-    }
-
-    pub fn map<U>(self, f: impl FnMut(T) -> U) -> Group<U> {
-        Group(self.0.map(f))
-    }
+#[derive(Clone, Copy)]
+struct TouchState {
+    /// Baseline, tracked while the key is released
+    baseline: u16,
+    fcount: u8,
 }
 
-#[derive(Clone, Copy, Default)]
-pub(super) struct Sample {
-    pub start_cnt: u16,
-    pub btn_cnt: Group<u16>,
-    pub intfr: pac::timer::regs::Intfr,
-}
+static mut TOUCH_STATE: [TouchState; 4] = [TouchState {
+    baseline: 0,
+    fcount: 0,
+}; 4];
 
-pub(super) fn process_samples(sample: Sample, fcount: &mut Group<u8>) {
-    let state = BTN_STATE.each_ref().map(|s| s.load(Ordering::Relaxed));
+/// Feed one conversion of the key into the debouncer
+pub(super) fn process_touch(idx: usize, val: u16) {
+    let state = unsafe { &mut (*(&raw mut TOUCH_STATE))[idx] };
+    let pressed = BTN_STATE[idx].load(Ordering::Relaxed);
 
-    for (ch, (((prev_state, ext_state), cnt), fcount)) in state
-        .0
-        .iter()
-        .zip(BTN_STATE.0.iter())
-        .zip(sample.btn_cnt.0.iter())
-        .zip(fcount.0.iter_mut())
-        .enumerate()
-    {
-        let lvl = if sample.intfr.ccif(ch) {
-            cnt - sample.start_cnt
+    if state.baseline == 0 {
+        state.baseline = val;
+    }
+
+    let thr = (state.baseline / if pressed { RELEASE_DIV } else { PRESS_DIV })
+        * (if pressed {
+            RELEASE_DIV - 1
         } else {
-            u16::MAX
-        };
+            PRESS_DIV - 1
+        });
+    // Touched pads read lower
+    let disagrees = if pressed { val > thr } else { val < thr };
 
-        *fcount = if prev_state ^ (lvl >= if *prev_state { HIST_LOW } else { HIST_HIGH }) {
-            if *fcount < FILT_LEN {
-                *fcount + 1
-            } else {
-                let next_state = !prev_state;
-                ext_state.store(next_state, Ordering::Relaxed);
-                BTN_EVENT_SIGNAL.store(
-                    (1 << 7) | (u8::from(next_state) << 2) | (ch as u8),
-                    Ordering::Relaxed,
-                );
-
-                0
-            }
+    if disagrees {
+        if state.fcount < FILT_LEN {
+            state.fcount += 1;
         } else {
-            0
+            let next = !pressed;
+            BTN_STATE[idx].store(next, Ordering::Relaxed);
+            BTN_EVENT_SIGNAL.store(
+                (1 << 7) | (u8::from(next) << 2) | (idx as u8),
+                Ordering::Relaxed,
+            );
+            state.fcount = 0;
+        }
+    } else {
+        state.fcount = 0;
+        if !pressed {
+            let baseline = state.baseline as i32;
+            state.baseline = (baseline + ((val as i32 - baseline) >> BASELINE_SHIFT)) as u16;
         }
     }
 }
@@ -163,7 +104,7 @@ pub struct Buttons;
 
 impl Buttons {
     pub fn get(btn: Button) -> bool {
-        BTN_STATE.get(btn).load(Ordering::Relaxed)
+        BTN_STATE[btn as usize].load(Ordering::Relaxed)
     }
 
     pub fn event() -> impl Future<Output = Event> {

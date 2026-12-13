@@ -1,3 +1,4 @@
+pub mod analog;
 pub mod buttons;
 pub mod logging;
 pub mod nfc;

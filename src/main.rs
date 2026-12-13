@@ -40,7 +40,6 @@ async fn main(_spawner: Spawner) {
     let mut cfg = hal::Config::default();
     cfg.rcc = hal::rcc::Config::SYSCLK_FREQ_48MHZ_HSI;
     let p = hal::init(cfg);
-    let mut delay = hal::delay::Delay;
 
     // Debug logging backend — uncomment at most one (or comment all out to disable):
     // logging::init_usart(p.USART1, p.PB10, log::LevelFilter::Info);
@@ -126,54 +125,11 @@ async fn main(_spawner: Spawner) {
     // Enable MOSFET
     let mut psu_en = Output::new(p.PB4, Level::Low, Default::default());
 
-    // OpAmp & ADC
-    // Unlock CMP registers
-    hal::pac::OPA.opa_key().write(|w| w.set_opa_key(0x45670123));
-    hal::pac::OPA.opa_key().write(|w| w.set_opa_key(0xCDEF89AB));
-
-    // Set PB3 as analog input, recommended for OpAmp input
-    use hal::adc::AdcChannel;
-    // TODO PS3 needs to be an analog input, but isn't an ADC input, so this trick doesn't work
-    // let _pb3 = AdcChannel::<hal::peripherals::ADC1>::degrade_adc(p.PB3);
-
-    // Configure OPA2
-    hal::pac::OPA.ctlr1().write(|w| {
-        w.set_en2(true);
-        w.set_mode2(true); // PA2 output
-        w.set_psel2(0b01); // PB3 input
-        w.set_fb_en2(true); // Enable internal feedback resistor
-        w.set_nsel2(0b101); // With 16x amplification
-        w.set_opa_lock(true); // And lock it again
-    });
-    // Divide clock by 8, as max clock is 8 MHz ⇒ 48 / 8  = 6
-    let adc_config = hal::adc::Config {
-        clkdiv: 0b111,
-        channel_count: 1,
-    };
-    let mut adc = hal::adc::Adc::new(p.ADC1, adc_config);
-    let mut adc_pin = p.PA2;
-
-    // Read the idle value to determine our initial offset
-
-    delay.delay_ms(1000);
-    let start_val = adc
-        .convert(&mut adc_pin, hal::adc::SampleTime::CYCLES11)
-        .saturating_sub(5);
+    // Analog stuff: Current measurement, power measurement and buttons
+    drivers::analog::init(p.ADC1, p.PA4, p.PC0, p.PA5, p.PA6, p.PB0, p.PB1);
 
     psu_en.set_high();
-    let adc_fut = async {
-        let mut ticker = Ticker::every(Duration::from_millis(500));
-        loop {
-            ticker.next().await;
-            let val = adc.convert(&mut adc_pin, hal::adc::SampleTime::CYCLES11);
-            // 12-bit , 16x gain, 0.030 Ω:
-            //   U = val / 4095 * 3.3V
-            //   I = U / (16 * 0.03 Ω) = val * 6875 / 4095 = val * 1.679 mA
-            // OpAmp contains an offset of ≈27 units
-            let current_ma = ((val - start_val) as u32 * 168) / 100;
-            // log::info!("ADC val: {} {} {}mA", start_val, val, current_ma);
-        }
-    };
+    let adc_fut = drivers::analog::run();
 
     join::join3(pd_fut, nfc_fut, adc_fut).await;
 }
