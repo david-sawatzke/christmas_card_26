@@ -10,9 +10,8 @@ use super::pioc::{
 use ch32_hal::pac;
 use core::cell::RefCell;
 use embassy_futures::select::select;
-use embassy_sync::blocking_mutex::Mutex;
-use embassy_sync::blocking_mutex::raw::CriticalSectionRawMutex;
-use embassy_sync::signal::Signal;
+use crate::util::sync::Signal;
+use critical_section::Mutex;
 use embassy_time::{Duration, Instant, Timer};
 
 const WRITE_DEBOUNCE: Duration = Duration::from_millis(60);
@@ -93,9 +92,8 @@ impl IsrWriteState {
     }
 }
 
-static NFC_WRITE_STATE: Mutex<CriticalSectionRawMutex, RefCell<IsrWriteState>> =
-    Mutex::new(RefCell::new(IsrWriteState::new()));
-static NFC_WRITE_SIGNAL: Signal<CriticalSectionRawMutex, ()> = Signal::new();
+static NFC_WRITE_STATE: Mutex<RefCell<IsrWriteState>> = Mutex::new(RefCell::new(IsrWriteState::new()));
+static NFC_WRITE_SIGNAL: Signal<()> = Signal::new();
 
 /// Supported NDEF record payloads for Type 2 Tag initialization and updates.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

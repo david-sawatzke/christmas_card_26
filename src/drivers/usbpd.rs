@@ -5,10 +5,8 @@ use ch32_hal::pac::usbpd::vals::PortCcCe;
 use ch32_hal::peripherals::{PC14, PC15};
 use ch32_hal::usbpd::{Error as UsbpdError, InterruptHandler, Sop, UsbPdPhy};
 use ch32_hal::{bind_interrupts, peripherals};
-use embassy_sync::blocking_mutex::raw::CriticalSectionRawMutex;
-use embassy_sync::signal::Signal;
-use embassy_sync::watch::Watch;
 use embassy_time::Timer;
+use crate::util::sync::{Signal, Watch};
 use usbpd::protocol_layer::message::data::request::{self, CurrentRequest, VoltageRequest};
 use usbpd::protocol_layer::message::data::source_capabilities::{
     Augmented, PowerDataObject, SourceCapabilities,
@@ -18,8 +16,6 @@ use usbpd::sink::policy_engine::Sink;
 use usbpd::timers::Timer as SinkTimer;
 use usbpd::units::ElectricPotential;
 use usbpd_traits::Driver as SinkDriver;
-
-type MutexType = CriticalSectionRawMutex;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum PdoSummary {
@@ -34,10 +30,10 @@ pub enum PdStatus {
     Ready(heapless::Vec<PdoSummary, 7>),
 }
 
-pub static PD_STATUS: Watch<MutexType, PdStatus, 1> = Watch::new_with(PdStatus::Negotiating);
+pub static PD_STATUS: Watch<PdStatus> = Watch::new_with(PdStatus::Negotiating);
 
 fn publish_status(status: PdStatus) {
-    PD_STATUS.sender().send_if_modified(|cur| {
+    PD_STATUS.send_if_modified(|cur| {
         if cur.as_ref() != Some(&status) {
             *cur = Some(status.clone());
             true
@@ -196,7 +192,7 @@ fn build_voltage_request(
 }
 
 struct Device<'a> {
-    voltage_request: &'a Signal<MutexType, u32>,
+    voltage_request: &'a Signal<u32>,
 }
 
 impl DevicePolicyManager for Device<'_> {
@@ -226,7 +222,7 @@ pub async fn pd_engine(
     usbpd: Peri<'static, hal::peripherals::USBPD>,
     pc14: Peri<'static, PC14>,
     pc15: Peri<'static, PC15>,
-    voltage_request: &Signal<MutexType, u32>,
+    voltage_request: &Signal<u32>,
 ) {
     let phy = UsbPdPhy::new_async(usbpd, pc14, pc15, Irq);
     while phy.detect_cc().is_err() {

@@ -7,6 +7,7 @@ mod drivers;
 mod util;
 
 use crate::apps::{games, main};
+use crate::util::sync::Signal;
 use crate::util::ws2812::FilteredWs2812;
 use ch32_hal as hal;
 use ch32_hal::usbpd::UsbPdPhy;
@@ -23,10 +24,6 @@ use drivers::{
     buttons::{self},
     matrix::{self},
 };
-type MutexType = CriticalSectionRawMutex;
-use embassy_sync::blocking_mutex::raw::CriticalSectionRawMutex;
-use embassy_sync::mutex::Mutex;
-use embassy_sync::signal::Signal;
 
 const MAIN_NFC_URI: &str = "https://fs-ei.de/de/xmas_card/";
 
@@ -58,17 +55,16 @@ fn main() -> ! {
     let mut pioc = Pioc::new(hal::pac::PIOC);
     let mut nfc_tag = nfc::NfcTag::new(&mut pioc);
 
-    let voltage_request = Signal::<MutexType, u32>::new();
+    let voltage_request = Signal::<u32>::new();
 
     let pd_fut = usbpd::pd_engine(p.USBPD, p.PC14, p.PC15, &voltage_request);
     let nfc_fut = async {
-        let mut pd_rx = usbpd::PD_STATUS.receiver().unwrap();
         // Let's leave a short startup delay *always* so we can still connect over the debug pins in this window, before the PIOC takes them over
         Timer::after_millis(1500).await;
         // Disable SWIO to support NFC
         hal::debug::release_swd_pins();
 
-        let initial = pd_rx.try_get().unwrap_or(usbpd::PdStatus::Negotiating);
+        let initial = usbpd::PD_STATUS.try_get().unwrap_or(usbpd::PdStatus::Negotiating);
         let pd_text = usbpd::format_pd_summary(&initial);
 
         // Initialize NFC Type 2 Tag emulation via PIOC with target URL
@@ -90,7 +86,7 @@ fn main() -> ! {
 
         loop {
             match select(
-                pd_rx.changed(),
+                usbpd::PD_STATUS.changed(),
                 nfc::wait_for_written_text(parse_voltage_mv),
             )
             .await
