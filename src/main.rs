@@ -6,7 +6,7 @@ mod builtins;
 mod drivers;
 mod util;
 
-use crate::apps::{games, main};
+use crate::apps::{eyes, games, main};
 use crate::util::sync::Signal;
 use crate::util::ws2812::FilteredWs2812;
 use ch32_hal as hal;
@@ -129,12 +129,18 @@ fn main() -> ! {
     let adc_fut = drivers::analog::run();
 
     block_on(async {
-        join::join4(pd_fut, nfc_fut, adc_fut, async {
-            loop {
-                main::run(&mut filt_ws2812).await;
-                games::run(&mut filt_ws2812).await;
-            }
-        })
+        join::join5(
+            pd_fut,
+            nfc_fut,
+            adc_fut,
+            eyes::blink(),
+            async {
+                loop {
+                    main::run(&mut filt_ws2812).await;
+                    games::run(&mut filt_ws2812).await;
+                }
+            },
+        )
         .await;
     });
 
