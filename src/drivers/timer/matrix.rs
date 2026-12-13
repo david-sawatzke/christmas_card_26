@@ -153,7 +153,7 @@ const GAMMA_LUT: [[u8; 3]; 128] = [
     [253, 255, 0xfc],
 ];
 
-pub const FRAME_DURATION: Duration = Duration::from_ticks(2 * Framebuffer::HEIGHT as u64);
+pub const FRAME_DURATION: Duration = Duration::from_ticks(2 * ROWS as u64);
 
 pub(super) const ROWS: usize = 10;
 pub(super) const PWM_MAX: u16 = (GAMMA_LUT[127][1] as u16) << 4 | (GAMMA_LUT[127][2] as u16) >> 4;
@@ -161,30 +161,28 @@ const DEBUG_BRIGHTNESS: u8 = 32;
 
 static FB: Framebuffer = Framebuffer::new();
 
-// TODO update this for shared matrix & eyes function
-// Keep the existing abstraction, but update the "normal" functions to only work
-// on the matrix parts and "special" functions for the eyes
+// The full electrical charlieplexing matrix
+// The last row isn't part of the "visible" matrix, but has the eyes
 #[derive(Debug)]
-pub struct Framebuffer(pub [[AtomicU8; Self::WIDTH]; Self::HEIGHT]);
+pub struct Framebuffer([[AtomicU8; ROWS - 1]; ROWS]);
 
 impl Framebuffer {
+    /// Dimensions of the visible matrix
+    /// The last ROW is used for the eyes instead
     pub const WIDTH: usize = (ROWS - 1);
-    pub const HEIGHT: usize = ROWS;
+    pub const HEIGHT: usize = (ROWS - 1);
 
     pub const fn new() -> Self {
-        Self::new_filled(0)
+        Self(unsafe { mem::transmute::<[[u8; ROWS - 1]; ROWS], _>([[0; ROWS - 1]; ROWS]) })
     }
 
-    pub const fn new_filled(val: u8) -> Self {
-        Self::from_u8_array([[val; Self::WIDTH]; Self::HEIGHT])
-    }
-
-    pub const fn from_u8_array(arr: [[u8; Self::WIDTH]; Self::HEIGHT]) -> Self {
-        Self(unsafe { mem::transmute::<[[u8; 9]; 10], [[AtomicU8; 9]; 10]>(arr) })
+    // The main matrix to draw on
+    pub fn canvas(&self) -> &[[AtomicU8; Self::WIDTH]; Self::HEIGHT] {
+        self.0[..Self::HEIGHT].try_into().unwrap()
     }
 
     pub fn load(&self, x: usize, y: usize) -> u8 {
-        self.0[y][x].load(Ordering::Relaxed)
+        self.canvas()[y][x].load(Ordering::Relaxed)
     }
 
     pub fn try_load(&self, x: usize, y: usize) -> Option<u8> {
@@ -192,11 +190,11 @@ impl Framebuffer {
     }
 
     pub fn store(&self, x: usize, y: usize, val: u8) {
-        self.0[y][x].store(val, Ordering::Relaxed)
+        self.canvas()[y][x].store(val, Ordering::Relaxed)
     }
 
     pub fn set_all(&self, val: u8) {
-        for row in &self.0 {
+        for row in self.canvas() {
             for pixel in row {
                 pixel.store(val, Ordering::Relaxed);
             }
@@ -323,5 +321,13 @@ pub struct Matrix;
 impl Matrix {
     pub fn fb() -> &'static Framebuffer {
         &FB
+    }
+
+    pub fn eye_left() -> &'static AtomicU8 {
+        &FB.0[ROWS - 1][0]
+    }
+
+    pub fn eye_right() -> &'static AtomicU8 {
+        &FB.0[ROWS - 1][Framebuffer::WIDTH - 1]
     }
 }

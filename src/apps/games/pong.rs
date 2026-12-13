@@ -111,7 +111,7 @@ impl<const TOP: bool> Player<TOP> {
     }
 
     pub fn draw_paddle(&self, fb: &Framebuffer) {
-        let row = &fb.0[Self::PADDLE_Y as usize];
+        let row = &fb.canvas()[Self::PADDLE_Y as usize];
 
         for x in self.paddle_x..(self.paddle_x + Self::PADDLE_LEN) {
             if let Ok(x) = usize::try_from(x)
@@ -123,7 +123,7 @@ impl<const TOP: bool> Player<TOP> {
     }
 
     pub fn draw_score(&self, fb: &Framebuffer, brightness: u8) {
-        let row = &fb.0[if TOP {
+        let row = &fb.canvas()[if TOP {
             Framebuffer::HEIGHT.div_ceil(2)
         } else {
             (Framebuffer::HEIGHT - 2) / 2

@@ -24,7 +24,7 @@ pub async fn run() -> ! {
                 target_buf[row] |= 1 << col;
             }
             Either::Second(()) => {
-                for (target_row, fb_row) in target_buf.iter_mut().zip(Matrix::fb().0.iter()) {
+                for (target_row, fb_row) in target_buf.iter_mut().zip(Matrix::fb().canvas().iter()) {
                     for (col, fb_field) in fb_row.iter().enumerate() {
                         let fb_current = fb_field.load(Ordering::Relaxed);
                         let target = *target_row & (1 << col) != 0;

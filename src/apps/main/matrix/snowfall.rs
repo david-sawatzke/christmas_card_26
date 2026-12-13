@@ -19,7 +19,7 @@ pub async fn run() -> ! {
 
                     clear_bottom = true;
 
-                    for (t, b) in fb.0[fb.0.len() - 2].iter().zip(fb.0.last().unwrap()) {
+                    for (t, b) in fb.canvas()[fb.canvas().len() - 2].iter().zip(fb.canvas().last().unwrap()) {
                         let new = t.load(Ordering::Relaxed) | b.load(Ordering::Relaxed);
                         b.store(new, Ordering::Relaxed);
 
@@ -29,16 +29,16 @@ pub async fn run() -> ! {
                     }
                 }
 
-                for i in (0..fb.0.len() - 2).rev() {
-                    let t_row = &fb.0[i];
-                    let b_row = &fb.0[i + 1];
+                for i in (0..fb.canvas().len() - 2).rev() {
+                    let t_row = &fb.canvas()[i];
+                    let b_row = &fb.canvas()[i + 1];
 
                     for (t, b) in t_row.iter().zip(b_row) {
                         b.store(t.load(Ordering::Relaxed), Ordering::Relaxed);
                     }
                 }
 
-                for field in fb.0.first().unwrap() {
+                for field in fb.canvas().first().unwrap() {
                     field.store(
                         if noisegen.rand8() < 4 { 127 } else { 0 },
                         Ordering::Relaxed,
@@ -49,7 +49,7 @@ pub async fn run() -> ! {
                 if clear_bottom {
                     clear_bottom = false;
 
-                    for field in fb.0.last().unwrap() {
+                    for field in fb.canvas().last().unwrap() {
                         let cur = field.load(Ordering::Relaxed) as u32;
                         let new = (((cur << 7) - cur) >> 7) as u8;
                         field.store(new, Ordering::Relaxed);

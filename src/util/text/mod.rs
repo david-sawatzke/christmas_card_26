@@ -12,11 +12,10 @@ use crate::{
 pub const TEXT_DURATION: Duration = Duration::from_millis(75);
 pub const TEXT_BRIGHTNESS: u8 = 64;
 
-// TODO this was asserted to height 9. Find out why and fix it
-const _: () = assert!(Framebuffer::HEIGHT == 10);
+const _: () = assert!(Framebuffer::HEIGHT == 9);
 
 fn move_left(fb: &Framebuffer) {
-    for row in fb.0.iter() {
+    for row in fb.canvas().iter() {
         let len = row.len();
         if len == 0 {
             continue;
@@ -51,9 +50,9 @@ pub async fn scroll(text: &[u8], brightness: u8, clock: &mut Ticker) {
             clock.next().await;
             move_left(fb);
 
-            for r in downshift..fb.0.len() {
+            for r in downshift..fb.canvas().len() {
                 let val = if col & 1 != 0 { brightness } else { 0 };
-                fb.0[r].last().unwrap().store(val, Ordering::Relaxed);
+                fb.canvas()[r].last().unwrap().store(val, Ordering::Relaxed);
                 col >>= 1;
             }
         }
