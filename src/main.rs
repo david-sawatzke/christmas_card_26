@@ -11,9 +11,8 @@ use crate::util::ws2812::FilteredWs2812;
 use ch32_hal as hal;
 use ch32_hal::usbpd::UsbPdPhy;
 use drivers::{logging, nfc, pioc::Pioc, usbpd};
-use embassy_executor::Spawner;
-use embassy_futures::join;
 use embassy_futures::select::{Either, select};
+use embassy_futures::{block_on, join};
 use embassy_time::Timer;
 use hal::Peri;
 use hal::gpio::{Level, Output};
@@ -36,8 +35,8 @@ fn PIOC() {
     nfc::handle_pioc_interrupt();
 }
 
-#[embassy_executor::main(entry = "qingke_rt::entry")]
-async fn main(_spawner: Spawner) {
+#[qingke_rt::entry]
+fn main() -> ! {
     let mut cfg = hal::Config::default();
     cfg.rcc = hal::rcc::Config::SYSCLK_FREQ_48MHZ_HSI;
     let p = hal::init(cfg);
@@ -133,18 +132,17 @@ async fn main(_spawner: Spawner) {
     psu_en.set_high();
     let adc_fut = drivers::analog::run();
 
-    join::join4(
-        pd_fut,
-        nfc_fut,
-        adc_fut,
-        async {
+    block_on(async {
+        join::join4(pd_fut, nfc_fut, adc_fut, async {
             loop {
                 main::run(&mut filt_ws2812).await;
                 games::run(&mut filt_ws2812).await;
             }
-        },
-    )
-    .await;
+        })
+        .await;
+    });
+
+    loop {}
 }
 
 #[panic_handler]

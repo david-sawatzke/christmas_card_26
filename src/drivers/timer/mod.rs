@@ -1,4 +1,5 @@
 pub mod matrix;
+mod time;
 
 use core::{mem::MaybeUninit, primitive::u16};
 
@@ -198,6 +199,8 @@ fn TIM1_UP() {
 
     if matrix_driver.tim1.clear_update_interrupt() {
         matrix_driver.advance();
+
+        time::time_driver().advance();
     }
 }
 
