@@ -6,14 +6,15 @@ mod builtins;
 mod drivers;
 mod util;
 
+use crate::apps::{games, main};
 use crate::util::ws2812::FilteredWs2812;
 use ch32_hal as hal;
 use ch32_hal::usbpd::UsbPdPhy;
 use drivers::{logging, nfc, pioc::Pioc, usbpd};
 use embassy_executor::Spawner;
 use embassy_futures::join;
-use embassy_futures::select::{Either3, select3};
-use embassy_time::{Duration, Ticker, Timer};
+use embassy_futures::select::{Either, select};
+use embassy_time::Timer;
 use hal::Peri;
 use hal::gpio::{Level, Output};
 use hal::interrupt::InterruptExt;
@@ -45,10 +46,16 @@ async fn main(_spawner: Spawner) {
     // logging::init_usart(p.USART1, p.PB10, log::LevelFilter::Info);
     // logging::init_sdi(log::LevelFilter::Info); // Note: not compatible with NFC
 
+    hal::interrupt::TIM1_UP.set_priority(hal::interrupt::Priority::P8);
+
+    let led = matrix::Pins::new(
+        p.PB12, p.PB11, p.PB10, p.PB9, p.PB8, p.PB7, p.PB6, p.PA3, p.PA2, p.PA0,
+    );
+    drivers::timer_init(led, p.TIM1, p.TIM2);
+
     let mut ws2812 = drivers::ws2812::Ws2812::new(p.PA7, p.SPI1, p.DMA1_CH3);
     let mut filt_ws2812 = FilteredWs2812::new(&mut ws2812);
 
-    let mut pin = Output::new(p.PB12, Level::Low, Default::default());
     let mut pioc = Pioc::new(hal::pac::PIOC);
     let mut nfc_tag = nfc::NfcTag::new(&mut pioc);
 
@@ -82,16 +89,14 @@ async fn main(_spawner: Spawner) {
             }
         }
 
-        let mut ticker = Ticker::every(Duration::from_millis(500));
         loop {
-            match select3(
+            match select(
                 pd_rx.changed(),
                 nfc::wait_for_written_text(parse_voltage_mv),
-                ticker.next(),
             )
             .await
             {
-                Either3::First(status) => {
+                Either::First(status) => {
                     let pd_text = usbpd::format_pd_summary(&status);
                     let ok = nfc_tag
                         .set_ndef(&[
@@ -101,15 +106,12 @@ async fn main(_spawner: Spawner) {
                         .is_ok();
                     // log::info!("NFC updated: '{}' ok={}", pd_text.as_str(), ok);
                 }
-                Either3::Second(Some(mv)) => {
+                Either::Second(Some(mv)) => {
                     // log::info!("NFC requesting {} mV via PD", mv);
                     voltage_request.signal(mv);
                 }
-                Either3::Second(None) => {
+                Either::Second(None) => {
                     // log::info!("NFC write ignored");
-                }
-                Either3::Third(()) => {
-                    pin.toggle();
                 }
             }
         }
@@ -131,7 +133,18 @@ async fn main(_spawner: Spawner) {
     psu_en.set_high();
     let adc_fut = drivers::analog::run();
 
-    join::join3(pd_fut, nfc_fut, adc_fut).await;
+    join::join4(
+        pd_fut,
+        nfc_fut,
+        adc_fut,
+        async {
+            loop {
+                main::run(&mut filt_ws2812).await;
+                games::run(&mut filt_ws2812).await;
+            }
+        },
+    )
+    .await;
 }
 
 #[panic_handler]
