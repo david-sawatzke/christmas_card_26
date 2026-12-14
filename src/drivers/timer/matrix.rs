@@ -231,6 +231,22 @@ impl Framebuffer {
 
 pub struct Pins<'a>([Peri<'a, AnyPin>; ROWS]);
 
+fn configure(port: usize, pin: usize, mode: Mode, cnf: Cnf) {
+    let index = pin % 8;
+    let block = pac::GPIO(port);
+    match pin / 8 {
+        0 => block.cfglr().modify(|w| {
+            w.set_mode(index, mode);
+            w.set_cnf(index, cnf);
+        }),
+        1 => block.cfghr().modify(|w| {
+            w.set_mode(index, mode);
+            w.set_cnf(index, cnf);
+        }),
+        _ => (),
+    }
+}
+
 impl<'a> Pins<'a> {
     pub fn new(
         led0: Peri<'a, peripherals::PB12>,
@@ -288,16 +304,19 @@ impl<'a> Pins<'a> {
             w.set_cnf(6, Cnf::FLOATING_IN__OPEN_DRAIN_OUT);
             w.set_mode(7, Mode::INPUT);
             w.set_cnf(7, Cnf::FLOATING_IN__OPEN_DRAIN_OUT);
-            w.set_mode(8, Mode::INPUT);
-            w.set_cnf(8, Cnf::FLOATING_IN__OPEN_DRAIN_OUT);
-            w.set_mode(9, Mode::INPUT);
-            w.set_cnf(9, Cnf::FLOATING_IN__OPEN_DRAIN_OUT);
-            w.set_mode(10, Mode::INPUT);
-            w.set_cnf(10, Cnf::FLOATING_IN__OPEN_DRAIN_OUT);
-            w.set_mode(11, Mode::INPUT);
-            w.set_cnf(11, Cnf::FLOATING_IN__OPEN_DRAIN_OUT);
-            w.set_mode(12, Mode::INPUT);
-            w.set_cnf(12, Cnf::FLOATING_IN__OPEN_DRAIN_OUT);
+        });
+        // PB8..PB12
+        pac::GPIOB.cfghr().modify(|w| {
+            w.set_mode(0, Mode::INPUT);
+            w.set_cnf(0, Cnf::FLOATING_IN__OPEN_DRAIN_OUT);
+            w.set_mode(1, Mode::INPUT);
+            w.set_cnf(1, Cnf::FLOATING_IN__OPEN_DRAIN_OUT);
+            w.set_mode(2, Mode::INPUT);
+            w.set_cnf(2, Cnf::FLOATING_IN__OPEN_DRAIN_OUT);
+            w.set_mode(3, Mode::INPUT);
+            w.set_cnf(3, Cnf::FLOATING_IN__OPEN_DRAIN_OUT);
+            w.set_mode(4, Mode::INPUT);
+            w.set_cnf(4, Cnf::FLOATING_IN__OPEN_DRAIN_OUT);
         });
     }
 
@@ -308,10 +327,7 @@ impl<'a> Pins<'a> {
         let pin = pin.pin().into();
 
         critical_section::with(|_| {
-            pac::GPIO(port).cfglr().modify(|w| {
-                w.set_mode(pin, Mode::OUTPUT_50MHZ);
-                w.set_cnf(pin, Cnf::ANALOG_IN__PUSH_PULL_OUT);
-            });
+            configure(port, pin, Mode::OUTPUT_50MHZ, Cnf::ANALOG_IN__PUSH_PULL_OUT)
         });
     }
 }

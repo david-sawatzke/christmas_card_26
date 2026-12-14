@@ -90,8 +90,7 @@ impl Ws2812 {
         _spi1: Peri<'static, peripherals::SPI1>,
         _dma1_ch3: Peri<'static, peripherals::DMA1_CH3>,
     ) -> Self {
-        // Remap is implicitly set as 0
-        pac::GPIOA.cfghr().modify(|w| {
+        pac::GPIOA.cfglr().modify(|w| {
             w.set_mode(7, pac::gpio::vals::Mode::OUTPUT_50MHZ);
             w.set_cnf(7, pac::gpio::vals::Cnf::PULL_IN__AF_PUSH_PULL_OUT);
         });
