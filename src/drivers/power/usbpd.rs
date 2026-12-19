@@ -255,7 +255,7 @@ impl Usbpd {
             s.inflight = None;
         }
         self.set_status(Status::Legacy5V);
-        POWER.auto_off();
+        POWER.disable();
     }
 }
 
@@ -385,7 +385,7 @@ struct Device<'a>(&'a Usbpd);
 impl DevicePolicyManager for Device<'_> {
     async fn request(&mut self, source_capabilities: &SourceCapabilities) -> request::PowerSource {
         // New capabilities may replace the live contract.
-        POWER.auto_off();
+        POWER.disable();
         let caps = parse_caps(source_capabilities);
 
         let target = {
@@ -442,6 +442,6 @@ impl DevicePolicyManager for Device<'_> {
             s.contract = None;
             s.inflight = None;
         }
-        POWER.auto_off();
+        POWER.disable();
     }
 }

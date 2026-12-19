@@ -14,12 +14,10 @@ pub const MV_MIN: u16 = 5000;
 
 pub static POWER: Power = Power {
     on: AtomicBool::new(false),
-    tripped: AtomicBool::new(false),
 };
 
 pub struct Power {
     on: AtomicBool,
-    tripped: AtomicBool,
 }
 
 impl Power {
@@ -40,18 +38,5 @@ impl Power {
     pub fn disable(&self) {
         pac::GPIOB.bshr().write(|w| w.set_br(4, true));
         self.on.store(false, Ordering::Relaxed);
-    }
-
-    pub fn auto_off(&self) {
-        if self.is_enabled() {
-            self.disable();
-            self.tripped.store(true, Ordering::Relaxed);
-        }
-    }
-
-    pub fn take_tripped(&self) -> bool {
-        let tripped = self.tripped.load(Ordering::Relaxed);
-        self.tripped.store(false, Ordering::Relaxed);
-        tripped
     }
 }

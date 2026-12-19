@@ -249,7 +249,6 @@ pub async fn run(filt_ws2812: &mut FilteredWs2812<'_>) {
     // Blank the strip while PSU mode runs to avoid LDO overheating.
     filt_ws2812.clear().await;
     POWER.disable();
-    let _ = POWER.take_tripped();
     nfc::clear_written();
 
     let caps = USBPD.caps();
@@ -422,11 +421,6 @@ async fn idle(state: &mut Psu) -> ! {
     }
 
     loop {
-        if POWER.take_tripped() {
-            set_eyes(255);
-            Timer::after_millis(350).await;
-        }
-
         let caps = USBPD.caps();
         state.sync_capabilities(&caps);
         state.draw(&caps, false, false);
