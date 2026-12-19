@@ -1,13 +1,13 @@
-use crate::drivers::power;
+use crate::drivers::power::{self, POWER};
 use crate::util::itoa::utoa10;
 use crate::util::sync::Event as SyncEvent;
 use ch32_hal as hal;
 use ch32_hal::Peri;
-use ch32_hal::pac::USBPD;
 use ch32_hal::pac::usbpd::vals::PortCcCe;
 use ch32_hal::peripherals::{PC14, PC15};
 use ch32_hal::usbpd::{Error as UsbpdError, InterruptHandler, Sop, UsbPdPhy};
 use ch32_hal::{bind_interrupts, peripherals};
+use core::cell::RefCell;
 use core::ops::Deref;
 use embassy_time::Timer;
 use usbpd::protocol_layer::message::data::request;
@@ -101,115 +101,162 @@ impl State {
             _ => &[],
         }
     }
+}
 
-    fn set_status(&mut self, status: Status) {
-        if self.status != status {
-            self.status = status;
-            PD_CHANGED.trigger();
+struct StateCell(RefCell<State>);
+
+// SAFETY: USBPD is only accessed cooperatively from block_on, never from an ISR.
+unsafe impl Sync for StateCell {}
+
+pub static USBPD: Usbpd = Usbpd::new();
+
+pub struct Usbpd {
+    state: StateCell,
+    pd_changed: SyncEvent,
+    target_changed: SyncEvent,
+}
+
+impl Usbpd {
+    pub const fn new() -> Self {
+        Self {
+            state: StateCell(RefCell::new(State {
+                status: Status::Negotiating,
+                target: Target::Safe5V,
+                contract: None,
+                inflight: None,
+            })),
+            pd_changed: SyncEvent::new(),
+            target_changed: SyncEvent::new(),
         }
     }
 
-    fn set_target(&mut self, want: Target) {
-        if self.target != want {
-            self.target = want;
-            TARGET_CHANGED.trigger();
+    fn set_status(&self, status: Status) {
+        let mut s = self.state.0.borrow_mut();
+        if s.status != status {
+            s.status = status;
+            self.pd_changed.trigger();
         }
     }
-}
 
-static mut STATE: State = State {
-    status: Status::Negotiating,
-    target: Target::Safe5V,
-    contract: None,
-    inflight: None,
-};
-static PD_CHANGED: SyncEvent = SyncEvent::new();
-static TARGET_CHANGED: SyncEvent = SyncEvent::new();
-
-// SAFETY: only accessed cooperatively from block_on, never from an ISR or across an await.
-fn state() -> &'static mut State {
-    unsafe { &mut *(&raw mut STATE) }
-}
-
-pub async fn status_changed() {
-    PD_CHANGED.wait().await;
-}
-
-pub fn request(mv: u16, ma: u16) {
-    state().set_target(Target::Psu {
-        mv: mv.max(power::MV_MIN),
-        ma,
-    });
-}
-
-pub fn request_safe_5v() {
-    state().set_target(Target::Safe5V);
-}
-
-pub fn active_pos() -> Option<u8> {
-    state().contract.map(|c| c.pos)
-}
-
-pub fn settled() -> bool {
-    let s = state();
-    match s.status {
-        Status::Legacy5V => true,
-        Status::Negotiating => false,
-        Status::Ready(_) => {
-            s.inflight.is_none() && s.contract.is_some_and(|c| c.target == s.target)
+    fn set_target(&self, want: Target) {
+        let mut s = self.state.0.borrow_mut();
+        if s.target != want {
+            s.target = want;
+            self.target_changed.trigger();
         }
     }
-}
 
-pub fn caps() -> Caps {
-    match state().status {
-        Status::Ready(caps) => caps,
-        _ => Caps::default(),
+    pub async fn status_changed(&self) {
+        self.pd_changed.wait().await;
     }
-}
 
-pub fn format_summary(buf: &mut [u8; 75]) -> &str {
-    let caps = match state().status {
-        Status::Negotiating => return "PD: negotiating",
-        Status::Legacy5V => return "PD: none (5000mV)",
-        Status::Ready(caps) if caps.is_empty() => return "PD: empty",
-        Status::Ready(caps) => caps,
-    };
+    pub fn request(&self, mv: u16, ma: u16) {
+        self.set_target(Target::Psu {
+            mv: mv.max(power::MV_MIN),
+            ma,
+        });
+    }
 
-    let mut len = 0;
-    for (i, p) in caps.iter().enumerate() {
-        let mut tmp = [0u8; 10];
-        let mut cur = len;
-        let mut write = |s: &[u8]| -> Option<()> {
-            let end = cur + s.len();
-            buf.get_mut(cur..end)?.copy_from_slice(s);
-            cur = end;
-            Some(())
+    pub fn request_safe_5v(&self) {
+        self.set_target(Target::Safe5V);
+    }
+
+    pub fn active_pos(&self) -> Option<u8> {
+        self.state.0.borrow().contract.map(|c| c.pos)
+    }
+
+    pub fn settled(&self) -> bool {
+        let s = self.state.0.borrow();
+        match s.status {
+            Status::Legacy5V => true,
+            Status::Negotiating => false,
+            Status::Ready(_) => {
+                s.inflight.is_none() && s.contract.is_some_and(|c| c.target == s.target)
+            }
+        }
+    }
+
+    pub fn caps(&self) -> Caps {
+        match self.state.0.borrow().status {
+            Status::Ready(caps) => caps,
+            _ => Caps::default(),
+        }
+    }
+
+    pub fn format_summary<'a>(&self, buf: &'a mut [u8; 75]) -> &'a str {
+        let caps = match self.state.0.borrow().status {
+            Status::Negotiating => return "PD: negotiating",
+            Status::Legacy5V => return "PD: none (5000mV)",
+            Status::Ready(caps) if caps.is_empty() => return "PD: empty",
+            Status::Ready(caps) => caps,
         };
-        let ok = (|| {
-            if i != 0 {
-                write(b" ")?;
+
+        let mut len = 0;
+        for (i, p) in caps.iter().enumerate() {
+            let mut tmp = [0u8; 10];
+            let mut cur = len;
+            let mut write = |s: &[u8]| -> Option<()> {
+                let end = cur + s.len();
+                buf.get_mut(cur..end)?.copy_from_slice(s);
+                cur = end;
+                Some(())
+            };
+            let ok = (|| {
+                if i != 0 {
+                    write(b" ")?;
+                }
+                if p.pps {
+                    write(b"PPS:")?;
+                    write(utoa10(p.lo as u32, &mut tmp))?;
+                    write(b"-")?;
+                    write(utoa10(p.hi as u32, &mut tmp))?;
+                } else {
+                    write(utoa10(p.lo as u32, &mut tmp))?;
+                }
+                write(b"mV/")?;
+                write(utoa10(p.ma as u32, &mut tmp))?;
+                write(b"mA")
+            })();
+            if ok.is_none() {
+                break;
             }
-            if p.pps {
-                write(b"PPS:")?;
-                write(utoa10(p.lo as u32, &mut tmp))?;
-                write(b"-")?;
-                write(utoa10(p.hi as u32, &mut tmp))?;
-            } else {
-                write(utoa10(p.lo as u32, &mut tmp))?;
-            }
-            write(b"mV/")?;
-            write(utoa10(p.ma as u32, &mut tmp))?;
-            write(b"mA")
-        })();
-        if ok.is_none() {
-            break;
+            len = cur;
         }
-        len = cur;
+
+        // SAFETY: only ASCII literals and digits are written into buf.
+        unsafe { core::str::from_utf8_unchecked(&buf[..len]) }
     }
 
-    // SAFETY: only ASCII literals and digits are written into buf.
-    unsafe { core::str::from_utf8_unchecked(&buf[..len]) }
+    pub async fn pd_engine(
+        &self,
+        usbpd: Peri<'static, hal::peripherals::USBPD>,
+        pc14: Peri<'static, PC14>,
+        pc15: Peri<'static, PC15>,
+    ) {
+        let phy = UsbPdPhy::new_async(usbpd, pc14, pc15, Irq);
+        while phy.detect_cc().is_err() {
+            self.set_status(Status::Legacy5V);
+            Timer::after_millis(200).await;
+        }
+        self.set_status(Status::Negotiating);
+
+        // Restore comparator threshold to 0.66V (detect_cc leaves it at 0.22V).
+        hal::pac::USBPD.port_cc1().modify(|w| w.set_cc_ce(PortCcCe::V0_66));
+        hal::pac::USBPD.port_cc2().modify(|w| w.set_cc_ce(PortCcCe::V0_66));
+
+        let driver = UsbpdSinkDriver { usbpd: phy };
+        let mut sink: Sink<_, EmbassySinkTimer, _> = Sink::new(driver, Device(self));
+        let _ = sink.run().await;
+
+        // Non-PD port or unresponsive partner: settle on legacy 5 V once (replug reboots the MCU).
+        {
+            let mut s = self.state.0.borrow_mut();
+            s.contract = None;
+            s.inflight = None;
+        }
+        self.set_status(Status::Legacy5V);
+        POWER.auto_off();
+    }
 }
 
 fn parse_caps(src: &SourceCapabilities) -> Caps {
@@ -333,20 +380,22 @@ impl SinkDriver for UsbpdSinkDriver<'_> {
     }
 }
 
-struct Device;
+struct Device<'a>(&'a Usbpd);
 
-impl DevicePolicyManager for Device {
+impl DevicePolicyManager for Device<'_> {
     async fn request(&mut self, source_capabilities: &SourceCapabilities) -> request::PowerSource {
         // New capabilities may replace the live contract.
-        power::auto_off();
+        POWER.auto_off();
         let caps = parse_caps(source_capabilities);
 
-        let s = state();
-        s.contract = None;
-        s.inflight = None;
-        s.set_status(Status::Ready(caps));
-        let target = s.target;
-        TARGET_CHANGED.clear();
+        let target = {
+            let mut s = self.0.state.0.borrow_mut();
+            s.contract = None;
+            s.inflight = None;
+            s.target
+        };
+        self.0.set_status(Status::Ready(caps));
+        self.0.target_changed.clear();
 
         let (want, req) = if let Some(req) = build_request(target, &caps, None) {
             (target, req)
@@ -354,17 +403,17 @@ impl DevicePolicyManager for Device {
             (Target::Safe5V, req)
         } else {
             // vSafe5V is mandatory; fall back safely if a source is out of spec.
-            state().set_status(Status::Legacy5V);
+            self.0.set_status(Status::Legacy5V);
             core::future::pending().await
         };
-        state().inflight = Some(want);
+        self.0.state.0.borrow_mut().inflight = Some(want);
         req
     }
 
     async fn get_event(&mut self, _source_capabilities: &SourceCapabilities) -> Event {
-        TARGET_CHANGED.wait().await;
-        let s = state();
-        let sticky = if power::is_enabled() {
+        self.0.target_changed.wait().await;
+        let mut s = self.0.state.0.borrow_mut();
+        let sticky = if POWER.is_enabled() {
             s.contract.map(|c| c.pos)
         } else {
             None
@@ -380,7 +429,7 @@ impl DevicePolicyManager for Device {
     }
 
     async fn transition_power(&mut self, accepted: &request::PowerSource) {
-        let s = state();
+        let mut s = self.0.state.0.borrow_mut();
         s.contract = s.inflight.take().map(|target| Contract {
             pos: accepted.object_position(),
             target,
@@ -388,37 +437,11 @@ impl DevicePolicyManager for Device {
     }
 
     async fn hard_reset(&mut self) {
-        let s = state();
-        s.contract = None;
-        s.inflight = None;
-        power::auto_off();
+        {
+            let mut s = self.0.state.0.borrow_mut();
+            s.contract = None;
+            s.inflight = None;
+        }
+        POWER.auto_off();
     }
-}
-
-pub async fn pd_engine(
-    usbpd: Peri<'static, hal::peripherals::USBPD>,
-    pc14: Peri<'static, PC14>,
-    pc15: Peri<'static, PC15>,
-) {
-    let phy = UsbPdPhy::new_async(usbpd, pc14, pc15, Irq);
-    while phy.detect_cc().is_err() {
-        state().set_status(Status::Legacy5V);
-        Timer::after_millis(200).await;
-    }
-    state().set_status(Status::Negotiating);
-
-    // Restore comparator threshold to 0.66V (detect_cc leaves it at 0.22V).
-    USBPD.port_cc1().modify(|w| w.set_cc_ce(PortCcCe::V0_66));
-    USBPD.port_cc2().modify(|w| w.set_cc_ce(PortCcCe::V0_66));
-
-    let driver = UsbpdSinkDriver { usbpd: phy };
-    let mut sink: Sink<_, EmbassySinkTimer, _> = Sink::new(driver, Device);
-    let _ = sink.run().await;
-
-    // Non-PD port or unresponsive partner: settle on legacy 5 V once (replug reboots the MCU).
-    let s = state();
-    s.contract = None;
-    s.inflight = None;
-    s.set_status(Status::Legacy5V);
-    power::auto_off();
 }

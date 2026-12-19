@@ -49,53 +49,49 @@ pub struct Event {
     pub pressed: bool,
 }
 
-#[derive(Clone, Copy)]
-struct TouchState {
+#[derive(Clone, Copy, Default)]
+pub(super) struct TouchState {
     /// Baseline, tracked while the key is released
     baseline: u16,
     fcount: u8,
 }
 
-static mut TOUCH_STATE: [TouchState; 4] = [TouchState {
-    baseline: 0,
-    fcount: 0,
-}; 4];
+impl TouchState {
+    /// Feed one conversion of the key into the debouncer
+    pub(super) fn process(&mut self, idx: usize, val: u16) {
+        let pressed = BTN_STATE[idx].load(Ordering::Relaxed);
 
-/// Feed one conversion of the key into the debouncer
-pub(super) fn process_touch(idx: usize, val: u16) {
-    let state = unsafe { &mut (*(&raw mut TOUCH_STATE))[idx] };
-    let pressed = BTN_STATE[idx].load(Ordering::Relaxed);
-
-    if state.baseline == 0 {
-        state.baseline = val;
-    }
-
-    let thr = (state.baseline / if pressed { RELEASE_DIV } else { PRESS_DIV })
-        * (if pressed {
-            RELEASE_DIV - 1
-        } else {
-            PRESS_DIV - 1
-        });
-    // Touched pads read lower
-    let disagrees = if pressed { val > thr } else { val < thr };
-
-    if disagrees {
-        if state.fcount < FILT_LEN {
-            state.fcount += 1;
-        } else {
-            let next = !pressed;
-            BTN_STATE[idx].store(next, Ordering::Relaxed);
-            BTN_EVENT_SIGNAL.store(
-                (1 << 7) | (u8::from(next) << 2) | (idx as u8),
-                Ordering::Relaxed,
-            );
-            state.fcount = 0;
+        if self.baseline == 0 {
+            self.baseline = val;
         }
-    } else {
-        state.fcount = 0;
-        if !pressed {
-            let baseline = state.baseline as i32;
-            state.baseline = (baseline + ((val as i32 - baseline) >> BASELINE_SHIFT)) as u16;
+
+        let thr = (self.baseline / if pressed { RELEASE_DIV } else { PRESS_DIV })
+            * (if pressed {
+                RELEASE_DIV - 1
+            } else {
+                PRESS_DIV - 1
+            });
+        // Touched pads read lower
+        let disagrees = if pressed { val > thr } else { val < thr };
+
+        if disagrees {
+            if self.fcount < FILT_LEN {
+                self.fcount += 1;
+            } else {
+                let next = !pressed;
+                BTN_STATE[idx].store(next, Ordering::Relaxed);
+                BTN_EVENT_SIGNAL.store(
+                    (1 << 7) | (u8::from(next) << 2) | (idx as u8),
+                    Ordering::Relaxed,
+                );
+                self.fcount = 0;
+            }
+        } else {
+            self.fcount = 0;
+            if !pressed {
+                let baseline = self.baseline as i32;
+                self.baseline = (baseline + ((val as i32 - baseline) >> BASELINE_SHIFT)) as u16;
+            }
         }
     }
 }

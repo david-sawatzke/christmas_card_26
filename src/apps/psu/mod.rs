@@ -8,13 +8,13 @@ use embassy_time::{Duration, Timer};
 use crate::{
     apps::eyes,
     drivers::{
-        analog,
+        analog::READINGS,
         buttons::{Button, Buttons, Event},
         matrix::{Framebuffer, Matrix},
         nfc,
         power::{
-            self,
-            usbpd::{self, Pdo},
+            self, POWER,
+            usbpd::{self, Pdo, USBPD},
         },
     },
     util::ws2812::FilteredWs2812,
@@ -75,8 +75,8 @@ impl Psu {
     }
 
     fn active_pdo(&self, caps: &[Pdo], mv: u16) -> Option<Pdo> {
-        let sticky = if power::is_enabled() && mv == self.mv {
-            usbpd::active_pos()
+        let sticky = if POWER.is_enabled() && mv == self.mv {
+            USBPD.active_pos()
         } else {
             None
         };
@@ -110,13 +110,13 @@ impl Psu {
         }
 
         if changed {
-            usbpd::request(self.mv, self.ma);
+            USBPD.request(self.mv, self.ma);
         }
     }
 
     // Increases/decreases the value
     fn notch(&mut self, caps: &[Pdo], up: bool) -> bool {
-        if self.page == Page::Read && !power::is_enabled() {
+        if self.page == Page::Read && !POWER.is_enabled() {
             return false;
         }
 
@@ -136,7 +136,7 @@ impl Psu {
 
         let next = step(self.mv, up);
 
-        if power::is_enabled() {
+        if POWER.is_enabled() {
             let Some(held) = self.active_pdo(caps, self.mv).filter(|p| p.pps) else {
                 self.blink_v = true;
                 return false;
@@ -177,7 +177,7 @@ impl Psu {
 
     // Apply the voltage written over NFC, when it's safe to do so
     fn apply_nfc(&mut self, caps: &[Pdo], mv: u16) {
-        if power::is_enabled() || mv < power::MV_MIN {
+        if POWER.is_enabled() || mv < power::MV_MIN {
             return;
         }
 
@@ -191,15 +191,15 @@ impl Psu {
         self.ma = self.ma.min(lim);
         self.blink_v = false;
         self.blink_a = false;
-        usbpd::request(self.mv, self.ma);
+        USBPD.request(self.mv, self.ma);
         self.draw(caps, false, false);
     }
 
     fn draw(&self, caps: &[Pdo], hide_v: bool, hide_a: bool) {
-        let on = power::is_enabled();
-        let current = analog::current_ma();
+        let on = POWER.is_enabled();
+        let current = READINGS.current_ma();
         // This measurement is upstream of the power switch
-        let vbus_mv = if on { analog::vbus_mv() } else { 0 };
+        let vbus_mv = if on { READINGS.vbus_mv() } else { 0 };
 
         // dV and cA, three digits each (we can't fit more)
         let (volts, amps) = match self.page {
@@ -248,13 +248,13 @@ pub async fn run(filt_ws2812: &mut FilteredWs2812<'_>) {
     eyes::set_owned(true);
     // Blank the strip while PSU mode runs to avoid LDO overheating.
     filt_ws2812.clear().await;
-    power::disable();
-    let _ = power::take_tripped();
+    POWER.disable();
+    let _ = POWER.take_tripped();
     nfc::clear_written();
 
-    let caps = usbpd::caps();
+    let caps = USBPD.caps();
     state.sync_capabilities(&caps);
-    usbpd::request(state.mv, state.ma);
+    USBPD.request(state.mv, state.ma);
 
     show_splash().await;
 
@@ -266,7 +266,7 @@ pub async fn run(filt_ws2812: &mut FilteredWs2812<'_>) {
         )
         .await;
 
-        let caps = usbpd::caps();
+        let caps = USBPD.caps();
         state.sync_capabilities(&caps);
 
         let button = match action {
@@ -284,10 +284,10 @@ pub async fn run(filt_ws2812: &mut FilteredWs2812<'_>) {
 
         match button {
             Button::Start => {
-                if power::is_enabled() {
-                    power::disable();
-                } else if usbpd::settled() && state.limit(&caps, state.mv) != 0 {
-                    power::enable();
+                if POWER.is_enabled() {
+                    POWER.disable();
+                } else if USBPD.settled() && state.limit(&caps, state.mv) != 0 {
+                    POWER.enable();
                 } else {
                     state.blink_v = true;
                     state.blink_a = true;
@@ -310,14 +310,14 @@ pub async fn run(filt_ws2812: &mut FilteredWs2812<'_>) {
                 let mut delay = Duration::from_millis(400);
 
                 loop {
-                    let caps = usbpd::caps();
+                    let caps = USBPD.caps();
                     state.sync_capabilities(&caps);
 
                     if !state.notch(&caps, up) {
                         break;
                     }
 
-                    usbpd::request(state.mv, state.ma);
+                    USBPD.request(state.mv, state.ma);
                     state.draw(&caps, false, false);
 
                     if select(Timer::after(delay), wait_release(button))
@@ -334,11 +334,11 @@ pub async fn run(filt_ws2812: &mut FilteredWs2812<'_>) {
     }
 
     // Drop output and return VBUS to 5 V before unblanking full-brightness LEDs.
-    power::disable();
-    usbpd::request_safe_5v();
+    POWER.disable();
+    USBPD.request_safe_5v();
     let _ = select(
         async {
-            while !usbpd::settled() {
+            while !USBPD.settled() {
                 Timer::after(REFRESH).await;
             }
         },
@@ -406,7 +406,7 @@ async fn next_press() -> Button {
 
 async fn idle(state: &mut Psu) -> ! {
     if state.blink_v || state.blink_a {
-        let caps = usbpd::caps();
+        let caps = USBPD.caps();
         for (hide_v, hide_a) in [
             (state.blink_v, state.blink_a),
             (false, false),
@@ -422,12 +422,12 @@ async fn idle(state: &mut Psu) -> ! {
     }
 
     loop {
-        if power::take_tripped() {
+        if POWER.take_tripped() {
             set_eyes(255);
             Timer::after_millis(350).await;
         }
 
-        let caps = usbpd::caps();
+        let caps = USBPD.caps();
         state.sync_capabilities(&caps);
         state.draw(&caps, false, false);
         Timer::after(REFRESH).await;

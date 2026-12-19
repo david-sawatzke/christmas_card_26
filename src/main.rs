@@ -28,7 +28,7 @@ fn main() -> ! {
     let p = hal::init(cfg);
 
     // Keeps the output off, until enabled
-    power::init(p.PB4);
+    power::POWER.init(p.PB4);
 
     // Debug logging backend — uncomment at most one (or comment all out to disable):
     // logging::init_usart(p.USART1, p.PB10, log::LevelFilter::Info);
@@ -47,7 +47,7 @@ fn main() -> ! {
     let mut pioc = Pioc::new(hal::pac::PIOC);
     let mut nfc_tag = nfc::NfcTag::new(&mut pioc);
 
-    let pd_fut = usbpd::pd_engine(p.USBPD, p.PC14, p.PC15);
+    let pd_fut = usbpd::USBPD.pd_engine(p.USBPD, p.PC14, p.PC15);
     let nfc_fut = async {
         // Let's leave a short startup delay *always* so we can still connect over the debug pins in this window, before the PIOC takes them over
         Timer::after_millis(1500).await;
@@ -55,7 +55,7 @@ fn main() -> ! {
         hal::debug::release_swd_pins();
 
         let mut pd_buf = [0u8; 75];
-        let pd_text = usbpd::format_summary(&mut pd_buf);
+        let pd_text = usbpd::USBPD.format_summary(&mut pd_buf);
 
         // Initialize NFC Type 2 Tag emulation via PIOC with target URL
         let nfc_init_ok = nfc_tag
@@ -75,8 +75,8 @@ fn main() -> ! {
         }
 
         loop {
-            usbpd::status_changed().await;
-            let pd_text = usbpd::format_summary(&mut pd_buf);
+            usbpd::USBPD.status_changed().await;
+            let pd_text = usbpd::USBPD.format_summary(&mut pd_buf);
             let _ = nfc_tag.set_ndef(&[
                 nfc::NdefRecord::Uri(MAIN_NFC_URI),
                 nfc::NdefRecord::Text(pd_text),
@@ -92,8 +92,8 @@ fn main() -> ! {
     log::info!("Xmas Card 26 booted!");
 
     // Analog stuff: Current measurement, power measurement and buttons
-    drivers::analog::init(p.ADC1, p.PA4, p.PC0, p.PA5, p.PA6, p.PB0, p.PB1);
-    let adc_fut = drivers::analog::run();
+    let mut analog = drivers::analog::init(p.ADC1, p.PA4, p.PC0, p.PA5, p.PA6, p.PB0, p.PB1);
+    let adc_fut = analog.run();
 
     block_on(async {
         join::join5(pd_fut, nfc_fut, adc_fut, eyes::blink(), async {

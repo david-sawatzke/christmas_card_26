@@ -12,37 +12,46 @@ use hal::{Peri, pac, peripherals};
 // TODO we might be able to go down to ~4V? Let's test on HW
 pub const MV_MIN: u16 = 5000;
 
-static ON: AtomicBool = AtomicBool::new(false);
-static TRIPPED: AtomicBool = AtomicBool::new(false);
+pub static POWER: Power = Power {
+    on: AtomicBool::new(false),
+    tripped: AtomicBool::new(false),
+};
 
-pub fn init(pin: Peri<'static, peripherals::PB4>) {
-    // Use direct register access later on
-    core::mem::forget(Output::new(pin, Level::Low, Default::default()));
+pub struct Power {
+    on: AtomicBool,
+    tripped: AtomicBool,
 }
 
-pub fn is_enabled() -> bool {
-    ON.load(Ordering::Relaxed)
-}
-
-pub fn enable() {
-    pac::GPIOB.bshr().write(|w| w.set_bs(4, true));
-    ON.store(true, Ordering::Relaxed);
-}
-
-pub fn disable() {
-    pac::GPIOB.bshr().write(|w| w.set_br(4, true));
-    ON.store(false, Ordering::Relaxed);
-}
-
-pub fn auto_off() {
-    if is_enabled() {
-        disable();
-        TRIPPED.store(true, Ordering::Relaxed);
+impl Power {
+    pub fn init(&self, pin: Peri<'static, peripherals::PB4>) {
+        // Use direct register access later on
+        core::mem::forget(Output::new(pin, Level::Low, Default::default()));
     }
-}
 
-pub fn take_tripped() -> bool {
-    let tripped = TRIPPED.load(Ordering::Relaxed);
-    TRIPPED.store(false, Ordering::Relaxed);
-    tripped
+    pub fn is_enabled(&self) -> bool {
+        self.on.load(Ordering::Relaxed)
+    }
+
+    pub fn enable(&self) {
+        pac::GPIOB.bshr().write(|w| w.set_bs(4, true));
+        self.on.store(true, Ordering::Relaxed);
+    }
+
+    pub fn disable(&self) {
+        pac::GPIOB.bshr().write(|w| w.set_br(4, true));
+        self.on.store(false, Ordering::Relaxed);
+    }
+
+    pub fn auto_off(&self) {
+        if self.is_enabled() {
+            self.disable();
+            self.tripped.store(true, Ordering::Relaxed);
+        }
+    }
+
+    pub fn take_tripped(&self) -> bool {
+        let tripped = self.tripped.load(Ordering::Relaxed);
+        self.tripped.store(false, Ordering::Relaxed);
+        tripped
+    }
 }

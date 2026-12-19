@@ -6,7 +6,6 @@
 //! - PA5/PA6/PB0/PB1 (ch 5/6/8/9): touch keys
 //!
 
-use core::mem::MaybeUninit;
 use core::sync::atomic::{AtomicU16, Ordering};
 
 use embassy_time::{Duration, Ticker};
@@ -34,22 +33,37 @@ const TOUCH_CHARGE: SampleTime = SampleTime::CYCLES11;
 const TOUCH_CHARGE_OFFSET: u8 = 0x10;
 const TOUCH_DISCHARGE: u8 = 0x08;
 
-static CURRENT_MA: AtomicU16 = AtomicU16::new(0);
-static VBUS_MV: AtomicU16 = AtomicU16::new(0);
-/// Current reading at zero current, calibration for the offset
-static CURRENT_OFFSET: AtomicU16 = AtomicU16::new(0);
+pub static READINGS: Readings = Readings::new();
 
-struct Analog {
+pub struct Readings {
+    current_ma: AtomicU16,
+    vbus_mv: AtomicU16,
+}
+
+impl Readings {
+    pub const fn new() -> Self {
+        Self {
+            current_ma: AtomicU16::new(0),
+            vbus_mv: AtomicU16::new(0),
+        }
+    }
+
+    pub fn current_ma(&self) -> u16 {
+        self.current_ma.load(Ordering::Relaxed)
+    }
+
+    pub fn vbus_mv(&self) -> u16 {
+        self.vbus_mv.load(Ordering::Relaxed)
+    }
+}
+
+pub struct Analog {
     adc: Adc<'static, peripherals::ADC1>,
     isense: AnyAdcChannel<peripherals::ADC1>,
     vbus: AnyAdcChannel<peripherals::ADC1>,
-}
-
-static mut ANALOG: MaybeUninit<Analog> = MaybeUninit::uninit();
-
-#[allow(static_mut_refs)]
-fn analog() -> &'static mut Analog {
-    unsafe { ANALOG.assume_init_mut() }
+    /// Current reading at zero current, calibration for the offset
+    offset: u16,
+    touch: [buttons::TouchState; TOUCH_CH.len()],
 }
 
 /// Configure OPA2 as 16x PGA for the shunt and init the ADC.
@@ -61,7 +75,7 @@ pub fn init(
     touch2: Peri<'static, peripherals::PA6>,
     touch3: Peri<'static, peripherals::PB0>,
     touch4: Peri<'static, peripherals::PB1>,
-) {
+) -> Analog {
     // Unlock CMP/OPA registers
     pac::OPA.opa_key().write(|w| w.set_opa_key(0x45670123));
     pac::OPA.opa_key().write(|w| w.set_opa_key(0xCDEF89AB));
@@ -103,13 +117,12 @@ pub fn init(
         touch4.degrade_adc(),
     );
 
-    #[allow(static_mut_refs)]
-    unsafe {
-        ANALOG.write(Analog {
-            adc,
-            isense: isense.degrade_adc(),
-            vbus: vbus.degrade_adc(),
-        })
+    let mut analog = Analog {
+        adc,
+        isense: isense.degrade_adc(),
+        vbus: vbus.degrade_adc(),
+        offset: 0,
+        touch: [buttons::TouchState::default(); TOUCH_CH.len()],
     };
 
     // Wait for the opamp to settle
@@ -119,10 +132,10 @@ pub fn init(
     // Average a bit
     let mut sum = 0;
     for _ in 0..16 {
-        sum += convert_isense() as u32;
+        sum += analog.convert_isense() as u32;
     }
-    let offset = (sum / 16) as u16;
-    CURRENT_OFFSET.store(offset, Ordering::Relaxed);
+    analog.offset = (sum / 16) as u16;
+    analog
 }
 
 fn convert_touch(idx: usize) -> u16 {
@@ -140,48 +153,39 @@ fn convert_touch(idx: usize) -> u16 {
     adc.rdatar().read().data()
 }
 
-fn convert_isense() -> u16 {
-    let a = analog();
-    a.adc.convert(&mut a.isense, SampleTime::CYCLES11)
-}
-
-/// Sample the touch keys, isense and vbus. T
-/// Does a round-robin approach for the buttons and only occasionally samples the vbus
-pub async fn run() {
-    let mut touch_idx = 0;
-    let mut tick: u32 = 0;
-    let mut current_avg: u32 = 0;
-    let mut ticker = Ticker::every(Duration::from_millis(1));
-    loop {
-        ticker.next().await;
-
-        buttons::process_touch(touch_idx, convert_touch(touch_idx));
-        touch_idx = (touch_idx + 1) % TOUCH_CH.len();
-
-        let ma = convert_isense().saturating_sub(CURRENT_OFFSET.load(Ordering::Relaxed)) as u32
-            * MA_PER_COUNT
-            / MA_PER_COUNT_DIV;
-        current_avg = (current_avg * 7 + ma + 4) / 8;
-        CURRENT_MA.store(current_avg as u16, Ordering::Relaxed);
-
-        if tick % 100 == 0 {
-            let a = analog();
-            let raw = a.adc.convert(&mut a.vbus, SampleTime::CYCLES11);
-            let mv = raw as u32 * MV_NUM / MV_DEN;
-            VBUS_MV.store(mv as u16, Ordering::Relaxed);
-        }
-
-        // if tick % 1024 == 0 {
-        //     log::info!("I={} mA U={} mV", current_ma(), vbus_mv());
-        // }
-        tick = tick.wrapping_add(1);
+impl Analog {
+    fn convert_isense(&mut self) -> u16 {
+        self.adc.convert(&mut self.isense, SampleTime::CYCLES11)
     }
-}
 
-pub fn current_ma() -> u16 {
-    CURRENT_MA.load(Ordering::Relaxed)
-}
+    /// Sample the touch keys, isense and vbus.
+    /// Does a round-robin approach for the buttons and only occasionally samples the vbus
+    pub async fn run(&mut self) {
+        let mut touch_idx = 0;
+        let mut tick: u32 = 0;
+        let mut current_avg: u32 = 0;
+        let mut ticker = Ticker::every(Duration::from_millis(1));
+        loop {
+            ticker.next().await;
 
-pub fn vbus_mv() -> u16 {
-    VBUS_MV.load(Ordering::Relaxed)
+            self.touch[touch_idx].process(touch_idx, convert_touch(touch_idx));
+            touch_idx = (touch_idx + 1) % TOUCH_CH.len();
+
+            let ma = self.convert_isense().saturating_sub(self.offset) as u32 * MA_PER_COUNT
+                / MA_PER_COUNT_DIV;
+            current_avg = (current_avg * 7 + ma + 4) / 8;
+            READINGS.current_ma.store(current_avg as u16, Ordering::Relaxed);
+
+            if tick % 100 == 0 {
+                let raw = self.adc.convert(&mut self.vbus, SampleTime::CYCLES11);
+                let mv = raw as u32 * MV_NUM / MV_DEN;
+                READINGS.vbus_mv.store(mv as u16, Ordering::Relaxed);
+            }
+
+            // if tick % 1024 == 0 {
+            //     log::info!("I={} mA U={} mV", current_ma(), vbus_mv());
+            // }
+            tick = tick.wrapping_add(1);
+        }
+    }
 }
