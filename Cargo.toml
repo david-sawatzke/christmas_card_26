@@ -13,15 +13,9 @@ qingke-rt = "0.8"
 qingke = "0.8"
 critical-section = "1.2"
 
-panic-halt = "1.0"
 usbd-hid = "0.9.0"
 utf16_lit = "2.0.2"
 
-display-interface-spi = "0.5.0"
-mipidsi = "0.7.1"
-embedded-graphics = "0.8.1"
-embedded-hal = "1.0.0"
-heapless = "0.8.0"
 usbpd = {git="https://github.com/david-sawatzke/usbpd.git", branch = "remove_uom_pre_small"}
 usbpd-traits = "2.0.0"
 embassy-time = "0.5.1"
@@ -29,10 +23,6 @@ embassy-time-driver = { version = "0.2", default-features = false, features = [
     "tick-hz-10_000",
 ] }
 embassy-futures = "0.1.2"
-# the ch32-hal unfortunately uses an unreleased version of embassy-usy
-embassy-usb = "0.7.0"
-embassy-usb-driver = "0.3.0"
-#embassy-usb-logger = "0.7.0"
 log = "0.4.34"
 
 [profile.release]
@@ -41,4 +31,3 @@ lto = "fat"
 opt-level = "s" # Be careful before using z, due to the higher inlining limits it can ironicaly generate more code
 codegen-units = 1
 panic="abort"
-
