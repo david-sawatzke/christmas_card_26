@@ -157,7 +157,6 @@ pub const FRAME_DURATION: Duration = Duration::from_ticks(2 * ROWS as u64);
 
 pub(super) const ROWS: usize = 10;
 pub(super) const PWM_MAX: u16 = (GAMMA_LUT[127][1] as u16) << 4 | (GAMMA_LUT[127][2] as u16) >> 4;
-const DEBUG_BRIGHTNESS: u8 = 32;
 
 static FB: Framebuffer = Framebuffer::new();
 
@@ -181,10 +180,6 @@ impl Framebuffer {
         self.0[..Self::HEIGHT].try_into().unwrap()
     }
 
-    pub fn load(&self, x: usize, y: usize) -> u8 {
-        self.canvas()[y][x].load(Ordering::Relaxed)
-    }
-
     pub fn try_load(&self, x: usize, y: usize) -> Option<u8> {
         Some(self.0.get(y)?.get(x)?.load(Ordering::Relaxed))
     }
@@ -203,18 +198,6 @@ impl Framebuffer {
 
     pub fn clear_all(&self) {
         self.set_all(0);
-    }
-
-    // Debug output
-    pub fn show_u8(&self, y: usize, mut val: u8) {
-        for i in (0..8).rev() {
-            self.store(i, y, if val & 1 != 0 { DEBUG_BRIGHTNESS } else { 0 });
-            val >>= 1;
-        }
-    }
-    pub fn show_u16(&self, y: usize, val: u16) {
-        self.show_u8(y, (val >> 8) as u8);
-        self.show_u8(y + 1, val as u8);
     }
 
     pub(super) fn get_pwm(&self, col: usize, row: usize, cycles: u16) -> u16 {

@@ -57,22 +57,6 @@ impl<T> Signal<T> {
     pub fn wait(&self) -> impl Future<Output = T> + '_ {
         poll_fn(|_| critical_section::with(|cs| self.0.borrow(cs).replace(Poll::Pending)))
     }
-
-    pub fn try_take(&self) -> Option<T> {
-        critical_section::with(|cs| match self.0.borrow(cs).replace(Poll::Pending) {
-            Poll::Pending => None,
-            Poll::Ready(val) => Some(val),
-        })
-    }
-
-    pub fn signaled(&self) -> bool {
-        critical_section::with(|cs| {
-            let poll = self.0.borrow(cs).replace(Poll::Pending);
-            let res = poll.is_ready();
-            self.0.borrow(cs).set(poll);
-            res
-        })
-    }
 }
 
 pub fn poll_while(mut f: impl FnMut() -> bool) -> impl Future<Output = ()> {
