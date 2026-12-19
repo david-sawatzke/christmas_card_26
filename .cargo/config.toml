@@ -6,7 +6,8 @@ target = "riscv32imc-unknown-none-elf"
 # runner = "wlink -v flash --no-erase --dry-run"
 # runner = "probe-rs run --chip CH32V307"
 #runner = "wlink flash --enable-sdi-print --watch-serial"
-runner = "wchisp flash"
+# runner = "wchisp flash"
+runner = "python3 scripts/flash.py"
 
 # Use the following or build.rs
 #rustflags = [

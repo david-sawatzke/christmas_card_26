@@ -231,6 +231,7 @@ impl<const EPS: usize> UsbIf<EPS> {
     fn handle_setup(&mut self) {
         let r = regs();
         let mut stall = false;
+        let mut wait_out = false;
 
         {
             let e = &mut self.eps[0];
@@ -249,6 +250,7 @@ impl<const EPS: usize> UsbIf<EPS> {
             // Snapshot the request by value (SetupPacket is packed, align 1) —
             // the next SETUP could overwrite the buffer.
             let p = unsafe { (e.staging as *const SetupPacket).read() };
+            self.reboot = RebootHandshake::Idle;
 
             match (p.request_type & 0xE0, p.request) {
                 (request_type::STANDARD_OUT, request::SET_ADDRESS) => {
@@ -287,8 +289,12 @@ impl<const EPS: usize> UsbIf<EPS> {
                 }
                 (request_type::CLASS_OUT, request::SET_REPORT) => {
                     // hid_send_feature_report: the payload follows as an OUT
-                    // packet on EP0, so no response is armed yet.
-                    if p.value == 0x03fd && p.index == 0 {
+                    // packet on EP0, so arm the status ZLP in `handle_out`.
+                    wait_out = p.length > 0;
+                    if p.value == 0x03fd
+                        && p.index == 2
+                        && p.length as usize == BOOTLOADER_MAGIC.len()
+                    {
                         self.reboot = RebootHandshake::ReportSeen;
                     }
                 }
@@ -300,6 +306,7 @@ impl<const EPS: usize> UsbIf<EPS> {
                     request::SET_LINE_CODING | request::SET_CONTROL_LINE_STATE,
                 ) => {
                     // CDC ACM: accepted, no state kept.
+                    wait_out = p.length > 0;
                 }
                 (request_type::CLASS_IN, request::GET_LINE_CODING) => {
                     let len = (p.length as usize).min(LINE_CODING.len());
@@ -319,7 +326,7 @@ impl<const EPS: usize> UsbIf<EPS> {
                 v.set_r_tog(true);
                 v.set_r_res(EpRxResponse::STALL);
             });
-        } else {
+        } else if !wait_out {
             let toggle = self.eps[0].toggle_in;
             let chunk = self.eps[0].next_chunk(ENDPOINT0_SIZE);
             self.usb_send_data(0, chunk, toggle);
@@ -345,9 +352,8 @@ impl<const EPS: usize> UsbIf<EPS> {
             // Initiate boot into bootloader
             FLASH.boot_modekeyp().write(|w| w.set_modekeyr(0x45670123)); // FLASH_KEY1
             FLASH.boot_modekeyp().write(|w| w.set_modekeyr(0xCDEF89AB)); // FLASH_KEY2
-            FLASH.statr().write(|w| w.set_boot_mode(true)); // 1<<14 is zero, so, boot bootloader code. Unset for user code.
+            FLASH.statr().write(|w| w.set_boot_mode(true)); // 1<<14: boot bootloader code after reset.
 
-            FLASH.ctlr().write(|w| w.set_lock(true));
             RCC.rstsckr().write(|w| w.set_rmvf(true));
             // reset here
             PFIC.sctlr().write(|w| w.set_sysreset(true));
@@ -380,20 +386,22 @@ impl<const EPS: usize> UsbIf<EPS> {
         r.uep01234_ctrl(endp).modify(|v| v.set_r_tog(!v.r_tog()));
 
         let data = self.eps[endp].staging;
-        if !matches!(self.reboot, RebootHandshake::Idle) {
-            // SAFETY: the staging buffer is 64 bytes so it's always in-bounds
-            let payload = unsafe { core::slice::from_raw_parts(data, BOOTLOADER_MAGIC.len()) };
-            if endp == 0 && payload == BOOTLOADER_MAGIC {
-                self.reboot = RebootHandshake::MagicSeen;
+        let len = (r.rx_len().read().0 as usize).min(64);
+        if endp == 0 {
+            if matches!(self.reboot, RebootHandshake::ReportSeen) {
+                // SAFETY: the SIE just wrote `len` (<= 64) bytes into EP0's staging buffer.
+                let payload = unsafe { core::slice::from_raw_parts(data as *const u8, len) };
+                self.reboot = if payload == BOOTLOADER_MAGIC {
+                    RebootHandshake::MagicSeen
+                } else {
+                    RebootHandshake::Idle
+                };
             } else {
                 self.reboot = RebootHandshake::Idle;
             }
-        }
-        if endp == 0 {
             // The control write is done: answer its status stage with a ZLP.
             self.usb_send_empty(0, self.eps[0].toggle_in);
         } else {
-            let len = (r.rx_len().read().0 as usize).min(64);
             // SAFETY: the SIE just wrote `len` (≤ 64) bytes into this
             // endpoint's 64-byte staging buffer.
             let data = unsafe { core::slice::from_raw_parts(data as *const u8, len) };
@@ -517,6 +525,7 @@ pub fn usbfs_init() {
         w.set_fifo_ov(true);
     });
 
+    ch32_hal::interrupt::USBFS.set_priority(ch32_hal::interrupt::Priority::P8);
     unsafe {
         ch32_hal::interrupt::USBFS.unpend();
         ch32_hal::interrupt::USBFS.enable();
