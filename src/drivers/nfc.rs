@@ -7,11 +7,11 @@ use super::pioc::{
     NFC_READ_CRC_OFFSET, NFC_REPLY_TABLE_OFFSET, NFC_TAG_PAD_SIZE, NFC_TAG_STORAGE_OFFSET,
     NFC_TAG_STORAGE_SIZE, PIOC_SRAM_SIZE, Pioc,
 };
+use crate::util::sync::Signal;
 use ch32_hal::pac;
 use core::cell::RefCell;
-use embassy_futures::select::select;
-use crate::util::sync::Signal;
 use critical_section::Mutex;
+use embassy_futures::select::select;
 use embassy_time::{Duration, Instant, Timer};
 
 const WRITE_DEBOUNCE: Duration = Duration::from_millis(60);
@@ -92,7 +92,8 @@ impl IsrWriteState {
     }
 }
 
-static NFC_WRITE_STATE: Mutex<RefCell<IsrWriteState>> = Mutex::new(RefCell::new(IsrWriteState::new()));
+static NFC_WRITE_STATE: Mutex<RefCell<IsrWriteState>> =
+    Mutex::new(RefCell::new(IsrWriteState::new()));
 static NFC_WRITE_SIGNAL: Signal<()> = Signal::new();
 
 /// Supported NDEF record payloads for Type 2 Tag initialization and updates.
@@ -299,6 +300,13 @@ fn encode_ndef_tlv(records: &[NdefRecord<'_>], dest: &mut [u8]) -> Result<(), ()
     *tlv_hdr = [TLV_NDEF_MESSAGE, ndef_len as u8];
     *term = TLV_TERMINATOR;
     Ok(())
+}
+
+pub fn clear_written() {
+    critical_section::with(|cs| {
+        NFC_WRITE_STATE.borrow(cs).borrow_mut().reset();
+        NFC_WRITE_SIGNAL.reset();
+    });
 }
 
 /// Wait (cancel-safely) for an NFC write burst to settle for [`WRITE_DEBOUNCE`],

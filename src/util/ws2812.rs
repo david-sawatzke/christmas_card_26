@@ -57,6 +57,12 @@ impl<'a> FilteredWs2812<'a> {
         &mut self.target
     }
 
+    pub fn clear(&mut self) -> impl Future {
+        self.output = [Color::new(0, 0, 0); ws2812::LEDS];
+        self.target = [Color::new(0, 0, 0); ws2812::LEDS];
+        self.ws2812.write(&self.output)
+    }
+
     pub fn update(&mut self) -> impl Future {
         for (current, desired) in self.output.iter_mut().zip(self.target.iter()) {
             current.transition(desired);

@@ -1,4 +1,4 @@
-//! ADC: current & voltage sense, TKEY touch keys, analog watchdog overcurrent.
+//! ADC: current & voltage sense and TKEY touch keys.
 //!
 //! Pinout:
 //! - PA4 (ch 4): OPA2_OUT, 16x PGA of the 30 mΩ shunt
@@ -7,21 +7,16 @@
 //!
 
 use core::mem::MaybeUninit;
-use core::sync::atomic::{AtomicBool, AtomicU16, Ordering};
+use core::sync::atomic::{AtomicU16, Ordering};
 
 use embassy_time::{Duration, Ticker};
 use hal::adc::{AnyAdcChannel, SampleTime};
-use hal::interrupt::InterruptExt;
 use hal::pac::gpio::vals::{Cnf, Mode};
 use hal::{Peri, pac, peripherals};
 
 use crate::drivers::buttons;
 use crate::hal;
 use crate::hal::adc::{Adc, AdcChannel, Config};
-
-/// PSU return current at which the watchdog trips.
-/// TODO should this really be a constant?
-pub const OVERCURRENT_MA: u16 = 2000;
 
 // 12 bit, 16x gain, 0.030 Ω: I = val/4095*3.3V/(16*0.03 Ω) ≈ val*1.679 mA
 const MA_PER_COUNT: u32 = 168;
@@ -32,7 +27,6 @@ const MV_DEN: u32 = 4095;
 
 // Button::Select, R, L, Start
 const TOUCH_CH: [u8; 4] = [8, 6, 5, 9];
-const CURRENT_CH: u8 = 4;
 
 // TKEY timings in ADC clock cycles
 // TODO tune on HW
@@ -42,7 +36,6 @@ const TOUCH_DISCHARGE: u8 = 0x08;
 
 static CURRENT_MA: AtomicU16 = AtomicU16::new(0);
 static VBUS_MV: AtomicU16 = AtomicU16::new(0);
-static OVERCURRENT: AtomicBool = AtomicBool::new(false);
 /// Current reading at zero current, calibration for the offset
 static CURRENT_OFFSET: AtomicU16 = AtomicU16::new(0);
 
@@ -53,14 +46,6 @@ struct Analog {
 }
 
 static mut ANALOG: MaybeUninit<Analog> = MaybeUninit::uninit();
-
-#[qingke_rt::interrupt]
-fn ADC1() {
-    if pac::ADC1.statr().read().awd() {
-        pac::ADC1.statr().modify(|w| w.set_awd(false));
-        OVERCURRENT.store(true, Ordering::Relaxed);
-    }
-}
 
 #[allow(static_mut_refs)]
 fn analog() -> &'static mut Analog {
@@ -138,21 +123,6 @@ pub fn init(
     }
     let offset = (sum / 16) as u16;
     CURRENT_OFFSET.store(offset, Ordering::Relaxed);
-
-    // Analog watchdog on current sense, trips when exceeded
-    let limit =
-        offset.saturating_add((OVERCURRENT_MA as u32 * MA_PER_COUNT_DIV / MA_PER_COUNT) as u16);
-    pac::ADC1.wdltr().write(|w| w.set_lt(0));
-    pac::ADC1.wdhtr().write(|w| w.set_ht(limit.min(0xFFF)));
-    pac::ADC1.ctlr1().modify(|w| {
-        w.set_awdch(CURRENT_CH);
-        w.set_awdsgl(true);
-        w.set_awden(true);
-        w.set_awdie(true);
-    });
-    unsafe {
-        hal::interrupt::ADC1.enable();
-    }
 }
 
 fn convert_touch(idx: usize) -> u16 {
@@ -180,7 +150,7 @@ fn convert_isense() -> u16 {
 pub async fn run() {
     let mut touch_idx = 0;
     let mut tick: u32 = 0;
-    // let mut oc_logged = false;
+    let mut current_avg: u32 = 0;
     let mut ticker = Ticker::every(Duration::from_millis(1));
     loop {
         ticker.next().await;
@@ -191,7 +161,8 @@ pub async fn run() {
         let ma = convert_isense().saturating_sub(CURRENT_OFFSET.load(Ordering::Relaxed)) as u32
             * MA_PER_COUNT
             / MA_PER_COUNT_DIV;
-        CURRENT_MA.store(ma as u16, Ordering::Relaxed);
+        current_avg = (current_avg * 7 + ma + 4) / 8;
+        CURRENT_MA.store(current_avg as u16, Ordering::Relaxed);
 
         if tick % 100 == 0 {
             let a = analog();
@@ -200,10 +171,6 @@ pub async fn run() {
             VBUS_MV.store(mv as u16, Ordering::Relaxed);
         }
 
-        // if !oc_logged && overcurrent() {
-        //     oc_logged = true;
-        //     log::warn!("Overcurrent: {} mA limit tripped", OVERCURRENT_MA);
-        // }
         // if tick % 1024 == 0 {
         //     log::info!("I={} mA U={} mV", current_ma(), vbus_mv());
         // }
@@ -217,15 +184,4 @@ pub fn current_ma() -> u16 {
 
 pub fn vbus_mv() -> u16 {
     VBUS_MV.load(Ordering::Relaxed)
-}
-
-/// TODO think about whether this even makes sense in the first place
-pub fn overcurrent() -> bool {
-    OVERCURRENT.load(Ordering::Relaxed)
-}
-
-// TODO hook this up later
-#[allow(dead_code)]
-pub fn clear_overcurrent() {
-    OVERCURRENT.store(false, Ordering::Relaxed);
 }

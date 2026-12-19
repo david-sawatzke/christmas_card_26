@@ -1,6 +1,6 @@
 use core::{
-    cell::{Cell, RefCell},
-    future::{poll_fn, Future},
+    cell::Cell,
+    future::{Future, poll_fn},
     sync::atomic::{AtomicBool, Ordering},
     task::Poll,
 };
@@ -16,6 +16,10 @@ impl Event {
 
     pub fn trigger(&self) {
         self.0.store(true, Ordering::Relaxed);
+    }
+
+    pub fn clear(&self) {
+        self.0.store(false, Ordering::Relaxed);
     }
 
     pub fn is_triggered(&self) -> bool {
@@ -68,57 +72,6 @@ impl<T> Signal<T> {
             self.0.borrow(cs).set(poll);
             res
         })
-    }
-}
-
-/// Single-receiver watch over the latest value. `try_get` marks the current
-/// value as seen; `changed` resolves on the next modification afterwards.
-pub struct Watch<T>(Mutex<RefCell<WatchState<T>>>);
-
-struct WatchState<T> {
-    val: Option<T>,
-    seq: u32,
-    seen: u32,
-}
-
-impl<T: Clone> Watch<T> {
-    pub const fn new_with(init: T) -> Self {
-        Self(Mutex::new(RefCell::new(WatchState {
-            val: Some(init),
-            seq: 0,
-            seen: 0,
-        })))
-    }
-
-    pub fn try_get(&self) -> Option<T> {
-        critical_section::with(|cs| {
-            let mut st = self.0.borrow(cs).borrow_mut();
-            st.seen = st.seq;
-            st.val.clone()
-        })
-    }
-
-    pub fn changed(&self) -> impl Future<Output = T> + '_ {
-        poll_fn(|_| {
-            critical_section::with(|cs| {
-                let mut st = self.0.borrow(cs).borrow_mut();
-                if st.seq != st.seen {
-                    st.seen = st.seq;
-                    Poll::Ready(st.val.clone().expect("watch value unset"))
-                } else {
-                    Poll::Pending
-                }
-            })
-        })
-    }
-
-    pub fn send_if_modified(&self, f: impl FnOnce(&mut Option<T>) -> bool) {
-        critical_section::with(|cs| {
-            let mut st = self.0.borrow(cs).borrow_mut();
-            if f(&mut st.val) {
-                st.seq = st.seq.wrapping_add(1);
-            }
-        });
     }
 }
 
