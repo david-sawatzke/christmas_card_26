@@ -34,12 +34,7 @@ fn main() -> ! {
     // logging::init_usart(p.USART1, p.PB10, log::LevelFilter::Info);
     // logging::init_sdi(log::LevelFilter::Info); // Note: not compatible with NFC
 
-    hal::interrupt::TIM1_UP.set_priority(hal::interrupt::Priority::P8);
-
-    let led = matrix::Pins::new(
-        p.PB12, p.PB11, p.PB10, p.PB9, p.PB8, p.PB7, p.PB6, p.PA3, p.PA2, p.PA0,
-    );
-    drivers::timer_init(led, p.TIM1, p.TIM2);
+    drivers::init_timebase(p.TIM3);
 
     let mut ws2812 = drivers::ws2812::Ws2812::new(p.PA7, p.SPI1, p.DMA1_CH3);
     let mut filt_ws2812 = FilteredWs2812::new(&mut ws2812);
@@ -98,6 +93,13 @@ fn main() -> ! {
     // Analog stuff: Current measurement, power measurement and buttons
     let mut analog = drivers::analog::init(p.ADC1, p.PA4, p.PC0, p.PA5, p.PA6, p.PB0, p.PB1);
     let adc_fut = analog.run();
+
+    // Set up the matrix after everything has been configured, otherwise we'd
+    // need to be careful with CFG changes
+    let led = matrix::Pins::new(
+        p.PB12, p.PB11, p.PB10, p.PB9, p.PB8, p.PB7, p.PB6, p.PA3, p.PA2, p.PA0,
+    );
+    drivers::MATRIX_DMA.init(led, p.TIM1);
 
     block_on(async {
         join::join5(pd_fut, nfc_fut, adc_fut, eyes::blink(), async {

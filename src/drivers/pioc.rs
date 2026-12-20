@@ -135,10 +135,12 @@ impl Pioc {
 
         // 1. Configure PA1 as Alternate Function Output Push-Pull (50MHz)
         // Offset 1 in CFGLR: bits [7:4]
-        pac::GPIOA.cfglr().modify(|w| {
-            w.set_mode(1, pac::gpio::vals::Mode::OUTPUT_50MHZ);
-            w.set_cnf(1, pac::gpio::vals::Cnf::PULL_IN__AF_PUSH_PULL_OUT);
-        });
+        crate::drivers::matrix::Matrix::set_non_led_pin(
+            0,
+            1,
+            pac::gpio::vals::Mode::OUTPUT_50MHZ,
+            pac::gpio::vals::Cnf::PULL_IN__AF_PUSH_PULL_OUT,
+        );
 
         // 2. Configure PC3 as Analog Input (CMP1 REF)
         // Offset 3 in CFGLR: bits [15:12]
