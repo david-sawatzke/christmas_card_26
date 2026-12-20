@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-ch32-hal = { git = "https://github.com/holly-hacker/ch32-hal.git", rev = "9bc4b3d3102cfa77d97fd53a2d3f49b550da3fac", default-features = false, features = [
+ch32-hal = { git = "https://github.com/ch32-rs/ch32-hal", rev = "ff17a8bcaf5466a3d0a41af3c901ae32365eab02", default-features = false, features = [
     "ch32x035g8u6",
     "memory-x",
     "rt",
