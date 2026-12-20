@@ -66,7 +66,11 @@ fn main() -> ! {
                     nfc::NdefRecord::Text(pd_text),
                 ],
             )
-            .is_ok();
+            .is_ok()
+            // If not, fall back
+            || nfc_tag
+                .init(None, &[nfc::NdefRecord::Uri(MAIN_NFC_URI)])
+                .is_ok();
         // log::info!("NFC init ok={} text='{}'", nfc_init_ok, pd_text.as_str());
         if nfc_init_ok {
             unsafe {
