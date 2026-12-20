@@ -212,7 +212,7 @@ impl Psu {
                 };
                 (self.mv / 100, Some(ma / 10))
             }
-            Page::Read => ((vbus_mv + 50) / 100, Some((current + 5) / 10)),
+            Page::Read => ((vbus_mv + 50) / 100, Some(current / 10)),
         };
         let (volts_bright, amps_bright) = match self.page {
             Page::SetV => (BRIGHT, MID),
