@@ -293,7 +293,7 @@ pub async fn run(filt_ws2812: &mut FilteredWs2812<'_>) {
                 }
             }
             Button::Select => {
-                // Hold dims until exit; release changes page.
+                // Quick taps switch page with no dimming; holding past EXIT_DIM_DELAY dims to exit.
                 state.draw(&caps, false, false);
                 if select(dim_to_exit(), wait_release(Button::Select))
                     .await
@@ -369,10 +369,13 @@ async fn show_splash() {
     }
 }
 
+const EXIT_DIM_DELAY: Duration = Duration::from_millis(250);
+
 async fn dim_to_exit() {
-    const EXIT_STEPS: u8 = 12; // 600 ms at REFRESH
+    const EXIT_STEPS: u8 = 10; // 500 ms at REFRESH
     const DIM_STEP: u8 = 255 / EXIT_STEPS + 1; // reach black on the last step
 
+    Timer::after(EXIT_DIM_DELAY).await;
     for _ in 0..EXIT_STEPS {
         Timer::after(REFRESH).await;
 
@@ -455,15 +458,13 @@ fn blit(y0: usize, value: Option<u16>, bright: u8) {
         Some(v) => {
             let v = v.min(999);
             let d = [(v / 100) as u8, (v / 10 % 10) as u8, (v % 10) as u8];
-            // Dim leading zeros, except for `000`.
+            // Dim leading zeros, including on `000`.
             let lead = if d[0] != 0 {
                 0
             } else if d[1] != 0 {
                 1
-            } else if d[2] != 0 {
-                2
             } else {
-                0
+                2
             };
             (d, lead)
         }
