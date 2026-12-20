@@ -20,6 +20,8 @@ use crate::hal::adc::{Adc, AdcChannel, Config};
 // 12 bit, 16x gain, 0.030 Ω: I = val/4095*3.3V/(16*0.03 Ω) ≈ val*1.679 mA
 const MA_PER_COUNT: u32 = 168;
 const MA_PER_COUNT_DIV: u32 = 100;
+const OFFSET_SAMPLES: u32 = 64;
+const ISENSE_PERIOD: Duration = Duration::from_micros(200);
 // VBUS/16 divider: U = val/4095*3.3V*16 = val*12.9 mV
 const MV_NUM: u32 = 3300 * 16;
 const MV_DEN: u32 = 4095;
@@ -105,8 +107,8 @@ pub fn init(
         },
     );
 
-    // TKEY is a part (?) of the ADC, it *might* work together with normal ADC use?
-    // TODO check this
+    // Note: CYCLES11 is the max sample time, so high-impedance sources
+    // could retain S&H charge from previous conversions
     pac::ADC1.ctlr1().modify(|w| w.set_tkenable(true));
 
     // Put them into analog mode
@@ -131,11 +133,64 @@ pub fn init(
 
     // Average a bit
     let mut sum = 0;
-    for _ in 0..16 {
+    for _ in 0..OFFSET_SAMPLES {
         sum += analog.convert_isense() as u32;
     }
-    analog.offset = (sum / 16) as u16;
+    analog.offset = (sum / OFFSET_SAMPLES) as u16;
     analog
+}
+
+struct IsenseFilter {
+    avg: u32,
+    offset: u16,
+    fast_cnt: u8,
+    fast: bool,
+}
+
+impl IsenseFilter {
+    /// Steady-state IIR shif
+    const SHIFT: u32 = 8;
+    /// Step-response IIR shift
+    const FAST_SHIFT: u32 = 3;
+
+    fn new(offset: u16) -> Self {
+        Self {
+            avg: (offset as u32) << Self::SHIFT,
+            offset,
+            fast_cnt: 0,
+            fast: false,
+        }
+    }
+
+    fn update(&mut self, raw: u16) -> u16 {
+        let cur = ((self.avg + (1 << (Self::SHIFT - 1))) >> Self::SHIFT) as u16;
+        let err = raw.abs_diff(cur);
+        // Enter fast mode after 4 samples beyond 12 (~20 mA);
+        // exit once back within 4 (~7 mA).
+        if err > 12 {
+            if self.fast_cnt < 4 {
+                self.fast_cnt += 1;
+            } else {
+                self.fast = true;
+            }
+        } else {
+            self.fast_cnt = 0;
+            if err < 4 {
+                self.fast = false;
+            }
+        }
+
+        if self.fast {
+            let scaled = (raw as u32) << (Self::SHIFT - Self::FAST_SHIFT);
+            self.avg = self.avg - (self.avg >> Self::FAST_SHIFT) + scaled;
+        } else {
+            self.avg = self.avg - (self.avg >> Self::SHIFT) + raw as u32;
+        }
+
+        let offset_fp = (self.offset as u32) << Self::SHIFT;
+        (self.avg.saturating_sub(offset_fp) * MA_PER_COUNT / (MA_PER_COUNT_DIV << Self::SHIFT))
+            as u16
+    }
 }
 
 fn convert_touch(idx: usize) -> u16 {
@@ -163,20 +218,22 @@ impl Analog {
     pub async fn run(&mut self) {
         let mut touch_idx = 0;
         let mut tick: u32 = 0;
-        let mut current_avg: u32 = 0;
-        let mut ticker = Ticker::every(Duration::from_millis(1));
+        let mut isense = IsenseFilter::new(self.offset);
+        let mut ticker = Ticker::every(ISENSE_PERIOD);
         loop {
             ticker.next().await;
 
-            self.touch[touch_idx].process(touch_idx, convert_touch(touch_idx));
-            touch_idx = (touch_idx + 1) % TOUCH_CH.len();
+            // running at ~1 MHz
+            if tick % 5 == 0 {
+                self.touch[touch_idx].process(touch_idx, convert_touch(touch_idx));
+                touch_idx = (touch_idx + 1) % TOUCH_CH.len();
+            }
 
-            let ma = self.convert_isense().saturating_sub(self.offset) as u32 * MA_PER_COUNT
-                / MA_PER_COUNT_DIV;
-            current_avg = (current_avg * 7 + ma + 4) / 8;
-            READINGS.current_ma.store(current_avg as u16, Ordering::Relaxed);
+            let ma = isense.update(self.convert_isense());
+            READINGS.current_ma.store(ma, Ordering::Relaxed);
 
-            if tick % 100 == 0 {
+            // Keep VBUS at 10 Hz (500 * 200 us).
+            if tick % 500 == 0 {
                 let raw = self.adc.convert(&mut self.vbus, SampleTime::CYCLES11);
                 let mv = raw as u32 * MV_NUM / MV_DEN;
                 READINGS.vbus_mv.store(mv as u16, Ordering::Relaxed);
