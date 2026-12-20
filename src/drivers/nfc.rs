@@ -276,7 +276,10 @@ fn encode_ndef_tlv(records: &[NdefRecord<'_>], dest: &mut [u8]) -> Result<(), ()
 
         let (rec_type, prefix, body): (u8, &[u8], &[u8]) = match record {
             NdefRecord::Text(text) => (b'T', &[2, b'e', b'n'], text.as_bytes()),
-            NdefRecord::Uri(uri) => (b'U', &[0x00u8], uri.as_bytes()),
+            NdefRecord::Uri(uri) => match uri.strip_prefix("https://") {
+                Some(rest) => (b'U', &[0x04u8], rest.as_bytes()),
+                None => (b'U', &[0x00u8], uri.as_bytes()),
+            },
         };
 
         let payload_len = prefix.len().checked_add(body.len()).ok_or(())?;
