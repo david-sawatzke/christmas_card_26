@@ -3,13 +3,15 @@ use crate::util::itoa::utoa10;
 use crate::util::sync::Event as SyncEvent;
 use ch32_hal as hal;
 use ch32_hal::Peri;
-use ch32_hal::pac::usbpd::vals::PortCcCe;
+use ch32_hal::interrupt::InterruptExt;
+use ch32_hal::pac::usbpd::vals::{BmcAux, CcSel, PortCcCe};
 use ch32_hal::peripherals::{PC14, PC15};
-use ch32_hal::usbpd::{Error as UsbpdError, InterruptHandler, Sop, UsbPdPhy};
-use ch32_hal::{bind_interrupts, peripherals};
+use ch32_hal::usbpd::UsbPdPhy;
 use core::cell::RefCell;
+use core::future::poll_fn;
 use core::ops::Deref;
-use embassy_time::Timer;
+use core::task::Poll;
+use embassy_time::{Duration, Timer};
 use usbpd::protocol_layer::message::data::request;
 use usbpd::protocol_layer::message::data::source_capabilities::{
     Augmented, PowerDataObject, SourceCapabilities,
@@ -246,29 +248,32 @@ impl Usbpd {
         pc14: Peri<'static, PC14>,
         pc15: Peri<'static, PC15>,
     ) {
-        let phy = UsbPdPhy::new_async(usbpd, pc14, pc15, Irq);
+        let phy = UsbPdPhy::new_blocking(usbpd, pc14, pc15);
         while phy.detect_cc().is_err() {
             self.set_status(Status::Legacy5V);
             Timer::after_millis(200).await;
         }
+        // Don't perform the drop actions the HAL likes to perform
+        core::mem::forget(phy);
         self.set_status(Status::Negotiating);
 
         // Restore comparator threshold to 0.66V (detect_cc leaves it at 0.22V).
-        hal::pac::USBPD
-            .port_cc1()
-            .modify(|w| w.set_cc_ce(PortCcCe::V0_66));
-        hal::pac::USBPD
-            .port_cc2()
-            .modify(|w| w.set_cc_ce(PortCcCe::V0_66));
+        let r = hal::pac::USBPD;
+        r.port_cc1().modify(|w| w.set_cc_ce(PortCcCe::V0_66));
+        r.port_cc2().modify(|w| w.set_cc_ce(PortCcCe::V0_66));
+
+        phy_init_isr();
 
         let driver = UsbpdSinkDriver {
-            usbpd: phy,
             pd: self,
-            prearmed: false,
             skip_good_crc: None,
+            awaiting_gc: None,
+            pending_rx: None,
         };
         let mut sink: Sink<_, EmbassySinkTimer, _> = Sink::new(driver, Device(self));
         let _ = sink.run().await;
+
+        phy_deinit_isr();
 
         // Non-PD port or unresponsive partner: settle on legacy 5 V once (replug reboots the MCU).
         {
@@ -354,115 +359,397 @@ fn build_request(want: Target, caps: &[Pdo], sticky: Option<u8>) -> Option<reque
     Some(build_rdo(pdo, mv, ma))
 }
 
-bind_interrupts!(
-    struct Irq {
-        USBPD => InterruptHandler<peripherals::USBPD>;
-    }
-);
-
 struct EmbassySinkTimer;
 
 impl SinkTimer for EmbassySinkTimer {
     async fn after_millis(milliseconds: u64) {
-        Timer::after_millis(milliseconds).await
+        // CRCReceive is 1 ms; at 10 kHz (100 us/tick), after_millis(1) can fire at 901 us,
+        // shorter than USB-PD tReceive max (1.1 ms). Clamp 1 ms to 1.3 ms so valid GoodCRCs aren't missed.
+        let d = if milliseconds == 1 {
+            Duration::from_micros(1300)
+        } else {
+            Duration::from_millis(milliseconds)
+        };
+        Timer::after(d).await
     }
 }
 
-// USBPD DMA requires a 4-byte aligned buffer & stable address
-#[repr(align(4))]
-struct AlignedRxBuf([u8; 32]);
-
-// Static so DMA target address stays valid regardless of future moves (single PD task, never from an ISR).
-static mut PREARM_BUF: AlignedRxBuf = AlignedRxBuf([0; 32]);
-
-struct UsbpdSinkDriver<'d> {
-    usbpd: UsbPdPhy<'d, peripherals::USBPD, hal::mode::Async>,
-    pd: &'d Usbpd,
-    /// Set after a non-GoodCRC TX when `prearm_rx()` has already started RX for the peer's GoodCRC.
-    prearmed: bool,
-    /// Header of the GoodCRC we already transmitted in `receive()`, so `usbpd`'s duplicate is skipped.
-    skip_good_crc: Option<u16>,
-}
+const PD_MAX_FRAME: usize = 30;
+const RX_RING_LEN: usize = 4;
+const _: () = assert!(RX_RING_LEN.is_power_of_two());
+const TX_SOP0: u8 = 0;
+const TX_HARD_RESET: u8 = 0b10_10_10_01;
 
 /// Control message GoodCRC: 2-byte header, zero data objects (`bits 14:12 == 0`), type `0x01`.
 fn is_good_crc(data: &[u8]) -> bool {
     data.len() == 2 && (data[0] & 0x1f) == 1 && (data[1] & 0xf0) == 0
 }
 
-fn prearm_rx() {
+const fn good_crc_hdr(b0: u8, b1: u8) -> [u8; 2] {
+    [(b0 & 0xc0) | 0x01, b1 & 0x0e]
+}
+
+#[repr(align(4))]
+struct AlignedDmaBuf([u8; 32]);
+
+static mut DMA_BUF: AlignedDmaBuf = AlignedDmaBuf([0; 32]);
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum TxActive {
+    Idle,
+    GoodCrc,
+    UserTx,
+    Cancel,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum TxResult {
+    Pending,
+    Ok,
+    HardReset,
+    Err,
+}
+
+#[derive(Clone, Copy)]
+struct RxSlot {
+    len: u8,
+    gc_sent: bool,
+    data: [u8; PD_MAX_FRAME],
+}
+
+impl RxSlot {
+    const EMPTY: Self = Self {
+        len: 0,
+        gc_sent: false,
+        data: [0; PD_MAX_FRAME],
+    };
+}
+
+enum RxOutcome {
+    Slot(RxSlot),
+    HardReset,
+    Err,
+}
+
+struct PhyState {
+    tx_active: TxActive,
+    tx_result: TxResult,
+    rx_ring: [RxSlot; RX_RING_LEN],
+    rx_head: u8,
+    rx_tail: u8,
+    rx_count: u8,
+    hard_reset_rx: bool,
+    rx_err: bool,
+    rx_clk: u16,
+    tx_clk: u16,
+    just_sent_gc: bool,
+}
+
+impl PhyState {
+    const EMPTY: Self = Self {
+        tx_active: TxActive::Idle,
+        tx_result: TxResult::Pending,
+        rx_ring: [RxSlot::EMPTY; RX_RING_LEN],
+        rx_head: 0,
+        rx_tail: 0,
+        rx_count: 0,
+        hard_reset_rx: false,
+        rx_err: false,
+        rx_clk: 0,
+        tx_clk: 0,
+        just_sent_gc: false,
+    };
+}
+
+static mut PHY: PhyState = PhyState::EMPTY;
+
+#[inline(always)]
+fn delay_us_at_least(us: u32) {
+    let mut iters = (hal::rcc::clocks().hclk.0 / 2_000_000).saturating_mul(us);
+    if iters == 0 {
+        iters = 1;
+    }
+    unsafe {
+        core::arch::asm!(
+            "2:",
+            "addi {cnt}, {cnt}, -1",
+            "bnez {cnt}, 2b",
+            cnt = inout(reg) iters => _,
+            options(nostack),
+        );
+    }
+}
+
+#[inline(always)]
+fn clear_cc_lve() {
     let r = hal::pac::USBPD;
-    // Mirror ch32-hal's prepare_receive() immediately after TX completes so we don't
-    // lose the GoodCRC preamble during usbpd's ~96 us TX->receive() turnaround.
-    r.config().modify(|w| {
-        // Poll-driven in finish_prearmed_rx(), so keep USBPD IRQs masked.
-        w.set_ie_rx_act(false);
-        w.set_ie_rx_reset(false);
-        w.set_ie_tx_end(false);
-        // Pulse PD_ALL_CLR to reset the BMC state machine and stale FIFO/status bits.
-        w.set_pd_all_clr(true);
-    });
-    r.config().modify(|w| w.set_pd_all_clr(false));
-    r.status().write(|w| {
+    r.port_cc1().modify(|w| w.set_cc_lve(false));
+    r.port_cc2().modify(|w| w.set_cc_lve(false));
+}
+
+#[inline(always)]
+fn clear_status_all() {
+    hal::pac::USBPD.status().write(|w| {
         w.set_if_tx_end(true);
         w.set_if_rx_reset(true);
         w.set_if_rx_act(true);
+        w.set_if_rx_byte(true);
+        w.set_if_rx_bit(true);
         w.set_buf_err(true);
     });
-    r.dma()
-        .write_value(unsafe { (&raw mut PREARM_BUF.0) as u16 });
-    r.control().modify(|w| w.set_pd_tx_en(false));
-    // Mirrors ch32-hal's calc_bmc_clk_for_rx().
-    let rx_clk = (hal::rcc::clocks().hclk.0 / 1_000_000 * 120 / 48 - 1) as u16;
+}
+
+#[inline(always)]
+fn reset_bmc(ie_rx: bool, ie_tx: bool) {
+    let r = hal::pac::USBPD;
+    r.config().modify(|w| {
+        w.set_ie_rx_act(ie_rx);
+        w.set_ie_rx_reset(true);
+        w.set_ie_tx_end(ie_tx);
+        w.set_pd_all_clr(true);
+    });
+    r.config().modify(|w| w.set_pd_all_clr(false));
+    clear_status_all();
+}
+
+fn arm_rx_isr(rx_clk: u16) {
+    let r = hal::pac::USBPD;
+    r.control().modify(|w| {
+        w.set_bmc_start(false);
+        w.set_pd_tx_en(false);
+    });
+    clear_cc_lve();
+    reset_bmc(true, false);
+    r.dma().write_value(unsafe { (&raw mut DMA_BUF.0) as u16 });
     r.bmc_clk_cnt().modify(|w| w.set_bmc_clk_cnt(rx_clk));
     r.control().modify(|w| w.set_bmc_start(true));
 }
 
-fn finish_prearmed_rx(buf: &mut [u8]) -> Result<(Sop, usize), UsbpdError> {
+fn start_tx_isr(sop: u8, data: &[u8], tx_clk: u16) {
     let r = hal::pac::USBPD;
-    // GoodCRC arrives within ~550 us; cap wait at 1.5 ms so we never stall the executor.
-    let deadline = embassy_time::Instant::now() + embassy_time::Duration::from_micros(1500);
-    loop {
-        let st = r.status().read();
-        if st.buf_err() {
-            r.control().modify(|w| w.set_bmc_start(false));
-            r.status().write(|w| w.set_buf_err(true));
-            return Err(UsbpdError::BufferError);
+    r.control().modify(|w| w.set_bmc_start(false));
+    reset_bmc(false, true);
+
+    match r.config().read().cc_sel() {
+        CcSel::CC1 => r.port_cc1().modify(|w| w.set_cc_lve(true)),
+        _ => r.port_cc2().modify(|w| w.set_cc_lve(true)),
+    }
+    r.bmc_clk_cnt().write(|w| w.set_bmc_clk_cnt(tx_clk));
+    if data.is_empty() {
+        r.dma().write_value(0);
+    } else {
+        let n = data.len().min(PD_MAX_FRAME);
+        unsafe {
+            (&mut *(&raw mut DMA_BUF.0))[..n].copy_from_slice(&data[..n]);
         }
-        if st.if_rx_reset() {
-            r.control().modify(|w| w.set_bmc_start(false));
-            r.status().write(|w| w.set_if_rx_reset(true));
-            return Err(UsbpdError::HardReset);
-        }
-        if st.if_rx_act() {
-            r.control().modify(|w| w.set_bmc_start(false));
-            // Drop trailing 4-byte CRC32; cap at USB-PD's 30-byte non-extended frame size.
-            let n = (r.bmc_byte_cnt().read().bmc_byte_cnt() as usize)
-                .saturating_sub(4)
-                .min(buf.len())
-                .min(30);
-            unsafe {
-                buf[..n].copy_from_slice(&(&*(&raw const PREARM_BUF.0))[..n]);
-            }
-            let aux = st.bmc_aux();
-            r.status().write(|w| w.set_if_rx_act(true));
-            return match aux {
-                hal::pac::usbpd::vals::BmcAux::SOP0 => Ok((Sop::Sop, n)),
-                hal::pac::usbpd::vals::BmcAux::SOP1 => Ok((Sop::SopPrime, n)),
-                hal::pac::usbpd::vals::BmcAux::SOP2 => Ok((Sop::SopDoublePrime, n)),
-                _ => Err(UsbpdError::Rejected),
-            };
-        }
-        if embassy_time::Instant::now() >= deadline {
-            r.control().modify(|w| w.set_bmc_start(false));
-            return Err(UsbpdError::Timeout);
-        }
+        r.dma().write_value(unsafe { (&raw mut DMA_BUF.0) as u16 });
+    }
+    r.tx_sel().write(|w| w.0 = sop);
+    r.bmc_tx_sz().write(|w| w.set_bmc_tx_sz(data.len() as u16));
+    r.control().modify(|w| w.set_pd_tx_en(true));
+    r.control().modify(|w| w.set_bmc_start(true));
+}
+
+fn phy_init_isr() {
+    let hclk_mhz = hal::rcc::clocks().hclk.0 / 1_000_000;
+    let rx_clk = (hclk_mhz * 120 / 48 - 1) as u16;
+    let tx_clk = (hclk_mhz * 80 / 48 - 1) as u16;
+    critical_section::with(|_| unsafe {
+        let p = &mut *(&raw mut PHY);
+        *p = PhyState {
+            rx_clk,
+            tx_clk,
+            ..PhyState::EMPTY
+        };
+        arm_rx_isr(rx_clk);
+    });
+    hal::interrupt::USBPD.set_priority(hal::interrupt::Priority::P1);
+    unsafe {
+        hal::interrupt::USBPD.unpend();
+        hal::interrupt::USBPD.enable();
     }
 }
 
-fn map_tx_err(e: UsbpdError) -> usbpd_traits::DriverTxError {
-    match e {
-        UsbpdError::HardReset => usbpd_traits::DriverTxError::HardReset,
-        _ => usbpd_traits::DriverTxError::Discarded,
+fn phy_deinit_isr() {
+    hal::interrupt::USBPD.disable();
+    let r = hal::pac::USBPD;
+    r.control().modify(|w| w.set_bmc_start(false));
+    clear_cc_lve();
+    r.config().modify(|w| {
+        w.set_ie_rx_act(false);
+        w.set_ie_rx_reset(false);
+        w.set_ie_tx_end(false);
+    });
+}
+
+#[qingke_rt::interrupt]
+fn USBPD() {
+    let r = hal::pac::USBPD;
+    let st = r.status().read();
+    let p = unsafe { &mut *(&raw mut PHY) };
+
+    if st.if_rx_reset() {
+        r.control().modify(|w| w.set_bmc_start(false));
+        clear_cc_lve();
+        r.status().write_value(st);
+        p.hard_reset_rx = true;
+        if p.tx_active == TxActive::UserTx {
+            p.tx_result = TxResult::HardReset;
+        }
+        p.tx_active = TxActive::Idle;
+        p.just_sent_gc = false;
+        arm_rx_isr(p.rx_clk);
+        return;
+    }
+
+    if st.buf_err() {
+        r.control().modify(|w| w.set_bmc_start(false));
+        clear_cc_lve();
+        r.status().write_value(st);
+        p.just_sent_gc = false;
+        if p.tx_active == TxActive::UserTx {
+            p.tx_result = TxResult::Err;
+        } else {
+            p.rx_err = true;
+        }
+        p.tx_active = TxActive::Idle;
+        arm_rx_isr(p.rx_clk);
+        return;
+    }
+
+    if st.if_tx_end() {
+        r.control().modify(|w| w.set_bmc_start(false));
+        clear_cc_lve();
+        r.status().write_value(st);
+        match p.tx_active {
+            TxActive::GoodCrc => p.just_sent_gc = true,
+            TxActive::UserTx => {
+                p.just_sent_gc = false;
+                p.tx_result = TxResult::Ok;
+            }
+            TxActive::Cancel | TxActive::Idle => p.just_sent_gc = false,
+        }
+        p.tx_active = TxActive::Idle;
+        arm_rx_isr(p.rx_clk);
+        return;
+    }
+
+    if st.if_rx_act() {
+        r.control().modify(|w| w.set_bmc_start(false));
+        let aux = st.bmc_aux();
+        let byte_cnt = r.bmc_byte_cnt().read().bmc_byte_cnt() as usize;
+        r.status().write_value(st);
+
+        if p.tx_active == TxActive::Idle && aux == BmcAux::SOP0 && byte_cnt >= 6 {
+            let n = (byte_cnt - 4).min(PD_MAX_FRAME);
+            let mut slot = RxSlot::EMPTY;
+            slot.len = n as u8;
+            unsafe {
+                slot.data[..n].copy_from_slice(&(&*(&raw const DMA_BUF.0))[..n]);
+            }
+            let send_gc = !is_good_crc(&slot.data[..n]);
+            slot.gc_sent = send_gc;
+            if (p.rx_count as usize) < RX_RING_LEN {
+                p.rx_ring[p.rx_head as usize] = slot;
+                p.rx_head = (p.rx_head + 1) & (RX_RING_LEN as u8 - 1);
+                p.rx_count += 1;
+            }
+            if send_gc {
+                let gc = good_crc_hdr(slot.data[0], slot.data[1]);
+                // Respect USB-PD tInterFrameGap (>= 25 us) immediately inside ISR
+                // so GoodCRC hits the wire in ~30 us regardless of block_on load.
+                delay_us_at_least(26);
+                p.tx_active = TxActive::GoodCrc;
+                start_tx_isr(TX_SOP0, &gc, p.tx_clk);
+            } else {
+                arm_rx_isr(p.rx_clk);
+            }
+        } else {
+            arm_rx_isr(p.rx_clk);
+        }
+        return;
+    }
+
+    // Clear any unexpected interrupt status bits defensively.
+    r.status().write_value(st);
+}
+
+struct UsbpdSinkDriver<'d> {
+    pd: &'d Usbpd,
+    /// Header of the GoodCRC already transmitted by the ISR, so `usbpd`'s duplicate is skipped.
+    skip_good_crc: Option<u16>,
+    /// Expected GoodCRC header for the latest non-GoodCRC TX, used if Accept/Wait/Reject beats GoodCRC.
+    awaiting_gc: Option<[u8; 2]>,
+    /// Deferred RX frame queued when we synthesize an inferred GoodCRC ahead of Accept/Wait/Reject.
+    pending_rx: Option<RxSlot>,
+}
+
+struct TxCancelGuard;
+impl Drop for TxCancelGuard {
+    fn drop(&mut self) {
+        critical_section::with(|_| unsafe {
+            let p = &mut *(&raw mut PHY);
+            if p.tx_active == TxActive::UserTx {
+                p.tx_active = TxActive::Cancel;
+            }
+            p.tx_result = TxResult::Pending;
+        });
+    }
+}
+
+impl UsbpdSinkDriver<'_> {
+    fn finish_rx(&mut self, slot: &RxSlot, buffer: &mut [u8]) -> usize {
+        let n = (slot.len as usize).min(buffer.len());
+        buffer[..n].copy_from_slice(&slot.data[..n]);
+        if slot.gc_sent {
+            let gc = good_crc_hdr(slot.data[0], slot.data[1]);
+            self.skip_good_crc = Some(u16::from_le_bytes(gc));
+        }
+        n
+    }
+
+    async fn send_raw(&self, sop: u8, data: &[u8]) -> Result<(), usbpd_traits::DriverTxError> {
+        let gap_wait = critical_section::with(|_| unsafe { (&*(&raw const PHY)).just_sent_gc });
+        if gap_wait {
+            delay_us_at_least(26);
+        }
+
+        poll_fn(|_| {
+            critical_section::with(|_| unsafe {
+                let p = &mut *(&raw mut PHY);
+                if p.hard_reset_rx {
+                    return Poll::Ready(Err(usbpd_traits::DriverTxError::HardReset));
+                }
+                if p.tx_active != TxActive::Idle
+                    || p.tx_result != TxResult::Pending
+                    || hal::pac::USBPD.status().read().if_rx_act()
+                {
+                    return Poll::Pending;
+                }
+                p.just_sent_gc = false;
+                p.tx_result = TxResult::Pending;
+                p.tx_active = TxActive::UserTx;
+                start_tx_isr(sop, data, p.tx_clk);
+                Poll::Ready(Ok(()))
+            })
+        })
+        .await?;
+
+        let _guard = TxCancelGuard;
+        poll_fn(|_| {
+            critical_section::with(|_| unsafe {
+                let p = &mut *(&raw mut PHY);
+                let res = match p.tx_result {
+                    TxResult::Pending => return Poll::Pending,
+                    TxResult::Ok => Ok(()),
+                    TxResult::HardReset => Err(usbpd_traits::DriverTxError::HardReset),
+                    TxResult::Err => Err(usbpd_traits::DriverTxError::Discarded),
+                };
+                p.tx_result = TxResult::Pending;
+                Poll::Ready(res)
+            })
+        })
+        .await
     }
 }
 
@@ -472,61 +759,89 @@ impl SinkDriver for UsbpdSinkDriver<'_> {
     }
 
     async fn receive(&mut self, buffer: &mut [u8]) -> Result<usize, usbpd_traits::DriverRxError> {
-        let res = if self.prearmed {
-            self.prearmed = false;
-            finish_prearmed_rx(buffer)
-        } else {
-            self.usbpd.receive(buffer).await
-        };
-        match res {
-            // usbpd panics on malformed/short frames in receive_message_type.
-            Ok((Sop::Sop, size)) if size >= 2 => {
-                // Send GoodCRC immediately instead of waiting ~340-500 us for usbpd's
-                // protocol layer (which pushes past USB-PD's 195 us tGoodCRC / 0.9-1.1 ms tReceive).
-                if !is_good_crc(&buffer[..size]) {
-                    // Build GoodCRC header: preserve PD Spec Rev (bits 7:6), type = 0x01,
-                    // mirror MessageID (bits 11:9), zero data objects and roles.
-                    let gc = [(buffer[0] & 0xc0) | 0x01, buffer[1] & 0x0e];
-                    // Respect USB-PD tInterFrameGap (>= 25 us) before replying.
-                    hal::delay::Delay.delay_us(25);
-                    if self.usbpd.transmit(&gc).await.is_ok() {
-                        self.skip_good_crc = Some(u16::from_le_bytes(gc));
-                    }
-                }
-                Ok(size)
-            }
-            Err(UsbpdError::HardReset) => Err(usbpd_traits::DriverRxError::HardReset),
-            Ok(_) | Err(_) => Err(usbpd_traits::DriverRxError::Discarded),
+        if let Some(slot) = self.pending_rx.take() {
+            return Ok(self.finish_rx(&slot, buffer));
         }
+
+        poll_fn(|_| {
+            let outcome = critical_section::with(|_| unsafe {
+                let p = &mut *(&raw mut PHY);
+                if p.hard_reset_rx {
+                    p.hard_reset_rx = false;
+                    return Some(RxOutcome::HardReset);
+                }
+                if p.rx_count > 0 {
+                    let slot = p.rx_ring[p.rx_tail as usize];
+                    p.rx_tail = (p.rx_tail + 1) & (RX_RING_LEN as u8 - 1);
+                    p.rx_count -= 1;
+                    return Some(RxOutcome::Slot(slot));
+                }
+                if p.rx_err {
+                    p.rx_err = false;
+                    return Some(RxOutcome::Err);
+                }
+                None
+            });
+
+            match outcome {
+                Some(RxOutcome::Slot(slot)) => {
+                    let n = (slot.len as usize).min(buffer.len());
+                    if let Some(exp_gc) = self.awaiting_gc.take() {
+                        if is_good_crc(&slot.data[..n]) {
+                            return Poll::Ready(Ok(self.finish_rx(&slot, buffer)));
+                        }
+                        // If Accept (3), Reject (4), or Wait (12) arrives without a preceding GoodCRC,
+                        // the partner already received our message; satisfy wait_for_good_crc() first
+                        // and deliver this response on the very next receive() call.
+                        let is_reply =
+                            (slot.data[1] & 0x70) == 0 && matches!(slot.data[0] & 0x1f, 3 | 4 | 12);
+                        if is_reply {
+                            self.pending_rx = Some(slot);
+                            buffer[..2].copy_from_slice(&exp_gc);
+                            return Poll::Ready(Ok(2));
+                        }
+                    }
+                    Poll::Ready(Ok(self.finish_rx(&slot, buffer)))
+                }
+                Some(RxOutcome::HardReset) => {
+                    self.awaiting_gc = None;
+                    self.pending_rx = None;
+                    Poll::Ready(Err(usbpd_traits::DriverRxError::HardReset))
+                }
+                Some(RxOutcome::Err) => Poll::Ready(Err(usbpd_traits::DriverRxError::Discarded)),
+                None => Poll::Pending,
+            }
+        })
+        .await
     }
 
     async fn transmit(&mut self, data: &[u8]) -> Result<(), usbpd_traits::DriverTxError> {
-        self.prearmed = false;
-        let expect_good_crc = if is_good_crc(data) {
+        if is_good_crc(data) {
             let hdr = u16::from_le_bytes([data[0], data[1]]);
             if self.skip_good_crc.take() == Some(hdr) {
                 return Ok(());
             }
-            false
         } else {
             self.skip_good_crc = None;
-            true
-        };
-        let r = self.usbpd.transmit(data).await.map_err(map_tx_err);
-        if r.is_ok() && expect_good_crc {
-            prearm_rx();
-            self.prearmed = true;
+        }
+        self.awaiting_gc = None;
+        self.pending_rx = None;
+        let r = self.send_raw(TX_SOP0, data).await;
+        if r.is_ok() && !is_good_crc(data) && data.len() >= 2 {
+            self.awaiting_gc = Some(good_crc_hdr(data[0], data[1]));
         }
         r
     }
 
     async fn transmit_hard_reset(&mut self) -> Result<(), usbpd_traits::DriverTxError> {
+        self.awaiting_gc = None;
+        self.pending_rx = None;
         // Avoid sending Hard Reset on non-PD / slow Type-C hosts before Source_Capabilities
         // is seen (otherwise the host drops VBUS and interrupts USB enumeration).
         if !matches!(self.pd.state.0.borrow().status, Status::Ready(_)) {
             return Ok(());
         }
-        self.usbpd.transmit_hardreset().await.map_err(map_tx_err)
+        self.send_raw(TX_HARD_RESET, &[]).await
     }
 }
 
