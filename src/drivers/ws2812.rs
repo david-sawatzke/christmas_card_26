@@ -2,7 +2,6 @@ use core::sync::atomic::{Ordering, compiler_fence};
 
 use crate::util::sync::poll_while;
 use ch32_hal as hal;
-use hal::interrupt::InterruptExt;
 use hal::pac;
 use hal::{Peri, peripherals};
 
@@ -115,18 +114,17 @@ impl Ws2812 {
             w.set_dff(true); // send/receive u16
         });
 
-        hal::interrupt::DMA1_CHANNEL3.pend();
-
         Self { _private: () }
     }
 
     pub async fn write(&mut self, colors: &[Color; LEDS]) {
-        // Wait for previous SPI to be done
-        poll_while(|| {
-            !hal::interrupt::DMA1_CHANNEL3.is_pending() || pac::SPI1.statr().read().bsy()
-        })
-        .await;
-        hal::interrupt::DMA1_CHANNEL3.unpend();
+        let ch = pac::DMA1.ch(3 - 1);
+        // Wait for previous transfer to finish, then reconfigure the channel
+        if ch.cr().read().en() {
+            poll_while(|| !pac::DMA1.isr().read().tcif(2) || pac::SPI1.statr().read().bsy()).await;
+            ch.cr().modify(|w| w.set_en(false));
+            pac::DMA1.ifcr().write(|w| w.set_gif(2, true));
+        }
         compiler_fence(Ordering::Acquire);
 
         #[allow(static_mut_refs)]
@@ -137,7 +135,6 @@ impl Ws2812 {
         }
 
         let tx_dst = pac::SPI1.datar().as_ptr();
-        let ch = pac::DMA1.ch(3 - 1);
         ch.par().write_value(tx_dst as u32); // PADDR
         ch.mar()
             .write_value(spi_dma_buf.as_flattened() as *const _ as *const u16 as u32); // MADDR
@@ -150,7 +147,7 @@ impl Ws2812 {
             w.set_minc(true); // Increase memory address
             w.set_dir(pac::dma::vals::Dir::FROMMEMORY);
             w.set_teie(false); // no interrupt on errror
-            w.set_tcie(true); // interrupt on tx complete
+            w.set_tcie(false); // polling TCIF instead of interrupt
             w.set_htie(false); // no interrupt half
             w.set_circ(false); // circular
             //w.set_pl(options.priority.into()); // priority

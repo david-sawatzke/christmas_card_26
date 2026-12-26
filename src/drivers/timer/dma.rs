@@ -213,7 +213,8 @@ impl MatrixDma {
         tim1.regs_advanced().chcvr(3).write_value(1); // TIM_CH4 -> DMA_CH4 (GPIOB.CFGHR)
         core::mem::forget(tim1);
 
-        hal::interrupt::TIM1_UP.set_priority(hal::interrupt::Priority::P0);
+        // Below PIOC/USBPD as USBPD timing for turnaround is quite tight
+        hal::interrupt::TIM1_UP.set_priority(hal::interrupt::Priority::P4);
         unsafe {
             hal::interrupt::TIM1_UP.enable();
         }

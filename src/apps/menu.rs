@@ -35,10 +35,10 @@ async fn reactive_leds(filt_ws2812: &mut FilteredWs2812<'_>) -> ! {
         let leds = filt_ws2812.target_mut();
 
         for (idx, btn) in [
-            (0, Button::L),
+            (0, Button::R),
             (2, Button::Start),
             (3, Button::Select),
-            (5, Button::R),
+            (5, Button::L),
         ] {
             let led = &mut leds[idx];
             if Buttons::get(btn) {

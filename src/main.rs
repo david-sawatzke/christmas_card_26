@@ -68,6 +68,7 @@ fn main() -> ! {
                 .is_ok();
         // log::info!("NFC init ok={} text='{}'", nfc_init_ok, pd_text.as_str());
         if nfc_init_ok {
+            hal::interrupt::PIOC.set_priority(hal::interrupt::Priority::P0);
             unsafe {
                 hal::interrupt::PIOC.enable();
             }

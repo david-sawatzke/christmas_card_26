@@ -26,8 +26,9 @@ const ISENSE_PERIOD: Duration = Duration::from_micros(200);
 const MV_NUM: u32 = 3300 * 16;
 const MV_DEN: u32 = 4095;
 
-// Button::Select, R, L, Start
-const TOUCH_CH: [u8; 4] = [8, 6, 5, 9];
+// Button::Select/Menu, R , L, Start/Enter
+const TOUCH_CH: [u8; 4] = [8, 5, 9, 6];
+const TOUCH_NOMINAL_BASE: [u16; 4] = [658, 630, 600, 630];
 
 // TKEY timings in ADC clock cycles
 // TODO tune on HW
@@ -124,7 +125,7 @@ pub fn init(
         isense: isense.degrade_adc(),
         vbus: vbus.degrade_adc(),
         offset: 0,
-        touch: [buttons::TouchState::default(); TOUCH_CH.len()],
+        touch: TOUCH_NOMINAL_BASE.map(buttons::TouchState::new),
     };
 
     // Wait for the opamp to settle

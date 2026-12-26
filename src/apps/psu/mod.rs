@@ -22,10 +22,10 @@ use crate::{
 
 const STEP: u16 = 100;
 
-const BRIGHT: u8 = 200;
-const MID: u8 = 60;
-const DIM: u8 = 24;
-const HINT: u8 = 16;
+const BRIGHT: u8 = 180;
+const MID: u8 = 80;
+const DIM: u8 = 40;
+const HINT: u8 = 25;
 
 // Shorter than the touch filter's ~64 ms edge, so presses cannot fall between awaits.
 const REFRESH: Duration = Duration::from_millis(50);
@@ -75,7 +75,7 @@ impl Psu {
     }
 
     fn active_pdo(&self, caps: &[Pdo], mv: u16) -> Option<Pdo> {
-        let sticky = if POWER.is_enabled() && mv == self.mv {
+        let sticky = if mv == self.mv {
             USBPD.active_pos()
         } else {
             None
@@ -116,10 +116,6 @@ impl Psu {
 
     // Increases/decreases the value
     fn notch(&mut self, caps: &[Pdo], up: bool) -> bool {
-        if self.page == Page::Read && !POWER.is_enabled() {
-            return false;
-        }
-
         if self.page == Page::SetI {
             let Some(held) = self.active_pdo(caps, self.mv).filter(|p| p.pps) else {
                 self.blink_a = true;
@@ -136,7 +132,7 @@ impl Psu {
 
         let next = step(self.mv, up);
 
-        if POWER.is_enabled() {
+        if self.page == Page::Read {
             let Some(held) = self.active_pdo(caps, self.mv).filter(|p| p.pps) else {
                 self.blink_v = true;
                 return false;
@@ -175,9 +171,9 @@ impl Psu {
         true
     }
 
-    // Apply the voltage written over NFC, when it's safe to do so
+    // Apply the voltage written over NFC when supported by the source
     fn apply_nfc(&mut self, caps: &[Pdo], mv: u16) {
-        if POWER.is_enabled() || mv < power::MV_MIN {
+        if mv < power::MV_MIN {
             return;
         }
 
@@ -196,10 +192,8 @@ impl Psu {
     }
 
     fn draw(&self, caps: &[Pdo], hide_v: bool, hide_a: bool) {
-        let on = POWER.is_enabled();
         let current = READINGS.current_ma();
-        // This measurement is upstream of the power switch
-        let vbus_mv = if on { READINGS.vbus_mv() } else { 0 };
+        let vbus_mv = READINGS.vbus_mv();
 
         // dV and cA, three digits each (we can't fit more)
         let (volts, amps) = match self.page {
@@ -238,7 +232,7 @@ impl Psu {
             }
         }
 
-        set_eyes(if on { glow } else { 0 });
+        set_eyes(glow);
     }
 }
 
@@ -248,7 +242,7 @@ pub async fn run(filt_ws2812: &mut FilteredWs2812<'_>) {
     eyes::set_owned(true);
     // Blank the strip while PSU mode runs to avoid LDO overheating.
     filt_ws2812.clear().await;
-    POWER.disable();
+    POWER.enable();
     nfc::clear_written();
 
     let caps = USBPD.caps();
@@ -282,16 +276,8 @@ pub async fn run(filt_ws2812: &mut FilteredWs2812<'_>) {
         state.blink_a = false;
 
         match button {
-            Button::Start => {
-                if POWER.is_enabled() {
-                    POWER.disable();
-                } else if USBPD.settled() && state.limit(&caps, state.mv) != 0 {
-                    POWER.enable();
-                } else {
-                    state.blink_v = true;
-                    state.blink_a = true;
-                }
-            }
+            // The high-side switch is bypassed in hardware, so output is always on.
+            Button::Start => {}
             Button::Select => {
                 // Quick taps switch page with no dimming; holding past EXIT_DIM_DELAY dims to exit.
                 state.draw(&caps, false, false);

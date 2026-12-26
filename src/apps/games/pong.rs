@@ -210,8 +210,8 @@ pub async fn run() {
 
         match select(Buttons::event(), Timer::at(next_tick)).await {
             Either::First(Event { pressed: true, button }) => match button {
-                Button::Start => g.top.move_paddle(-1),
-                Button::Select => g.top.move_paddle(1),
+                Button::Select => g.top.move_paddle(-1),
+                Button::Start => g.top.move_paddle(1),
                 Button::L => g.bottom.move_paddle(-1),
                 Button::R => g.bottom.move_paddle(1),
             },

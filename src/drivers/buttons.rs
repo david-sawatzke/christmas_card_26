@@ -4,12 +4,19 @@ use core::{
     task::Poll,
 };
 
-/// Consecutive TKEY samples beyond the threshold to confirm a state change
-const FILT_LEN: u8 = 16;
-/// TODO tune on HW
-const PRESS_DIV: u16 = 4;
-const RELEASE_DIV: u16 = 8;
+/// Consecutive hits to trigger a pressed event
+const PRESS_HITS: u8 = 3;
+/// Idle samples before releasing
+const RELEASE_SAMPLES: u8 = 11;
+/// Threshholds to hit/release. Menu/Enter are less sensitive as they're unde soldermask
+const PRESS_DIV: [u16; 4] = [8, 6, 6, 8];
+const RELEASE_DIV: [u16; 4] = [12, 10, 10, 12];
+/// Only adapt baseline within ~3% of idle (or after half a second of quiet samples)
+/// Otherwise we miscalibrate if a button is held while plugging in
+const BASELINE_LOCK_DIV: u16 = 32;
 const BASELINE_SHIFT: u32 = 8;
+const QUIET_JITTER: u16 = 12;
+const QUIET_SAMPLES: u8 = 128;
 
 static BTN_STATE: [AtomicBool; 4] = [
     AtomicBool::new(false),
@@ -49,48 +56,84 @@ pub struct Event {
     pub pressed: bool,
 }
 
-#[derive(Clone, Copy, Default)]
+#[derive(Clone, Copy)]
 pub(super) struct TouchState {
-    /// Baseline, tracked while the key is released
-    baseline: u16,
-    fcount: u8,
+    /// Fixed-point baseline (shifted by BASELINE_SHIFT), based on idle
+    baseline_fp: u32,
+    prev_val: u16,
+    quiet: u8,
+    hits: u8,
+    idle: u8,
 }
 
 impl TouchState {
+    pub(super) const fn new(nominal_baseline: u16) -> Self {
+        Self {
+            baseline_fp: (nominal_baseline as u32) << BASELINE_SHIFT,
+            prev_val: nominal_baseline,
+            quiet: 0,
+            hits: 0,
+            idle: 0,
+        }
+    }
+
+    fn baseline(&self) -> u16 {
+        (self.baseline_fp >> BASELINE_SHIFT) as u16
+    }
+
+    fn set_pressed(idx: usize, pressed: bool) {
+        BTN_STATE[idx].store(pressed, Ordering::Relaxed);
+        BTN_EVENT_SIGNAL.store(
+            (1 << 7) | (u8::from(pressed) << 2) | (idx as u8),
+            Ordering::Relaxed,
+        );
+    }
+
     /// Feed one conversion of the key into the debouncer
     pub(super) fn process(&mut self, idx: usize, val: u16) {
         let pressed = BTN_STATE[idx].load(Ordering::Relaxed);
 
-        if self.baseline == 0 {
-            self.baseline = val;
+        if val.abs_diff(self.prev_val) <= QUIET_JITTER {
+            self.quiet = self.quiet.saturating_add(1);
+        } else {
+            self.quiet = 0;
         }
+        self.prev_val = val;
 
-        let thr = (self.baseline / if pressed { RELEASE_DIV } else { PRESS_DIV })
-            * (if pressed {
-                RELEASE_DIV - 1
-            } else {
-                PRESS_DIV - 1
-            });
-        // Touched pads read lower
-        let disagrees = if pressed { val > thr } else { val < thr };
+        let baseline = self.baseline();
+        let diff = val.abs_diff(baseline);
+        let div = if pressed {
+            RELEASE_DIV[idx]
+        } else {
+            PRESS_DIV[idx]
+        };
+        let active = diff > baseline / div;
 
-        if disagrees {
-            if self.fcount < FILT_LEN {
-                self.fcount += 1;
-            } else {
-                let next = !pressed;
-                BTN_STATE[idx].store(next, Ordering::Relaxed);
-                BTN_EVENT_SIGNAL.store(
-                    (1 << 7) | (u8::from(next) << 2) | (idx as u8),
-                    Ordering::Relaxed,
-                );
-                self.fcount = 0;
+        if active {
+            self.idle = 0;
+            self.hits = (self.hits + 1).min(PRESS_HITS);
+            if !pressed && self.hits == PRESS_HITS {
+                Self::set_pressed(idx, true);
             }
         } else {
-            self.fcount = 0;
-            if !pressed {
-                let baseline = self.baseline as i32;
-                self.baseline = (baseline + ((val as i32 - baseline) >> BASELINE_SHIFT)) as u16;
+            if self.idle < RELEASE_SAMPLES {
+                self.idle += 1;
+            } else {
+                self.hits = 0;
+                if pressed {
+                    Self::set_pressed(idx, false);
+                }
+            }
+            // Adapt baseline inside usual idle band or if we think that it's
+            // been quite ⇒ no touch events happened
+            // To account for card-to-card variations
+            // TODO check whether this is really necessary
+            if !pressed
+                && (diff <= baseline / BASELINE_LOCK_DIV
+                    || (self.quiet >= QUIET_SAMPLES && (480..=850).contains(&val)))
+            {
+                self.baseline_fp =
+                    self.baseline_fp - (self.baseline_fp >> BASELINE_SHIFT) + val as u32;
             }
         }
     }
