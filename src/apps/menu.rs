@@ -20,10 +20,11 @@ enum Entry {
     Psu,
 }
 
-const ENTRIES: [Entry; 4] = [
+const ENTRIES: [Entry; 5] = [
     Entry::Game(Game::Tetris),
     Entry::Game(Game::Snake),
     Entry::Game(Game::Pong),
+    Entry::Game(Game::FourInARow),
     Entry::Psu,
 ];
 

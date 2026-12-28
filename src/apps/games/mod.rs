@@ -11,6 +11,7 @@ use crate::{
 
 const HIGH_SCORE_TEXT: &[u8] = b" High Score: ";
 
+pub mod four_in_a_row;
 pub mod pong;
 pub mod snake;
 pub mod tetris;
@@ -18,7 +19,11 @@ pub mod tetris;
 async fn show_score(has_won: bool, score: u32, high_score: u32) {
     let mut clock = Ticker::every(TEXT_DURATION);
     let scroll = if has_won {
-        text::scroll(b"Herzlichen Gl\x82ckwunsch!", 2 * TEXT_BRIGHTNESS, &mut clock)
+        text::scroll(
+            b"Herzlichen Gl\x82ckwunsch!",
+            2 * TEXT_BRIGHTNESS,
+            &mut clock,
+        )
     } else {
         text::scroll(b"Game Over!", TEXT_BRIGHTNESS, &mut clock)
     };
@@ -58,6 +63,7 @@ pub enum Game {
     Tetris,
     Snake,
     Pong,
+    FourInARow,
 }
 
 impl Game {
@@ -66,6 +72,7 @@ impl Game {
             Self::Tetris => b" Tetris",
             Self::Snake => b" Snake",
             Self::Pong => b" Pong",
+            Self::FourInARow => b" FourInARow",
         }
     }
 
@@ -82,6 +89,7 @@ impl Game {
             Self::Tetris => tetris::run().await,
             Self::Snake => snake::run().await,
             Self::Pong => pong::run().await,
+            Self::FourInARow => four_in_a_row::run().await,
         }
     }
 }
