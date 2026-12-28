@@ -42,9 +42,9 @@ static ATRLR_RELOAD: [u16; BIT_PLANES - 1] = [
 ];
 
 pub struct MatrixDma {
-    // DMA tables for GPIOx.CFGxR
-    // Re-written after each row is done and the timer is stopped
-    bufs: UnsafeCell<[[u32; BIT_PLANES]; CFG_REGS]>,
+    // Ping-pong DMA tables for CFGR
+    bufs: UnsafeCell<[[[u32; BIT_PLANES]; CFG_REGS]; 2]>,
+    cur: AtomicUsize,
     row: AtomicUsize,
     bit7_armed: AtomicBool,
 }
@@ -61,7 +61,8 @@ impl MatrixDma {
 
     pub const fn new() -> Self {
         Self {
-            bufs: UnsafeCell::new([[0; BIT_PLANES]; CFG_REGS]),
+            bufs: UnsafeCell::new([[[0; BIT_PLANES]; CFG_REGS]; 2]),
+            cur: AtomicUsize::new(0),
             row: AtomicUsize::new(0),
             bit7_armed: AtomicBool::new(false),
         }
@@ -98,8 +99,7 @@ impl MatrixDma {
         Matrix::set_row_bshr(row);
 
         let (pa0, pa_tail, pb_lo, pb_hi) = unsafe {
-            let bufs = &mut *self.bufs.get();
-            Matrix::build_row_dma(row, bufs);
+            let bufs = &(*self.bufs.get())[self.cur.load(Ordering::Relaxed)];
             (
                 bufs[0][0],
                 bufs[0].as_ptr().add(1) as u32,
@@ -190,11 +190,18 @@ impl MatrixDma {
             }
             if !self.bit7_armed.load(Ordering::Relaxed) {
                 self.bit7_armed.store(true, Ordering::Relaxed);
+                let cur = self.cur.load(Ordering::Relaxed);
+                let next_row = (self.row.load(Ordering::Relaxed) + 1) % matrix::ROWS;
+                unsafe {
+                    Matrix::build_row_dma(next_row, &mut (*self.bufs.get())[1 - cur]);
+                }
                 return;
             }
             let r = self.row.load(Ordering::Relaxed) + 1;
             let next = if r < matrix::ROWS { r } else { 0 };
             self.row.store(next, Ordering::Relaxed);
+            self.cur
+                .store(1 - self.cur.load(Ordering::Relaxed), Ordering::Relaxed);
             self.start_row(next);
         }
     }
@@ -217,6 +224,9 @@ impl MatrixDma {
         hal::interrupt::TIM1_UP.set_priority(hal::interrupt::Priority::P4);
         unsafe {
             hal::interrupt::TIM1_UP.enable();
+        }
+        unsafe {
+            Matrix::build_row_dma(0, &mut (*self.bufs.get())[0]);
         }
         self.start_row(0);
     }
