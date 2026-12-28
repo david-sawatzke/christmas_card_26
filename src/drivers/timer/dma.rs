@@ -120,9 +120,6 @@ impl MatrixDma {
             w.set_gif(5, true);
         });
 
-        // Apply bit 0 PA immediately; PB_LO/PB_HI fire a bit later
-        pac::GPIOA.cfglr().write_value(pac::gpio::regs::Cfglr(pa0));
-
         // (dma_ch_idx, periph_dst, mem_src, count, bits32)
         for (ch, dst, src, len, bits32) in [
             (
@@ -171,6 +168,9 @@ impl MatrixDma {
             w.set_urs(Urs::COUNTERONLY);
             w.set_cen(true);
         });
+        // Apply PA together with the rest
+        while pac::TIM1.cnt().read() < 1 {}
+        pac::GPIOA.cfglr().write_value(pac::gpio::regs::Cfglr(pa0));
     }
 
     fn on_tim1_up(&self) {
