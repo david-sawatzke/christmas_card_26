@@ -14,7 +14,7 @@ use crate::drivers::{
 
 const P1_BRIGHTNESS: u8 = 100;
 const P2_BRIGHTNESS: u8 = P1_BRIGHTNESS / 3;
-const LIMIT_MAX_BRIGHTNESS: u8 = 100;
+const LIMIT_MAX_BRIGHTNESS: u8 = 80;
 const WIN_BRIGHTNESS: u8 = 150;
 
 const WIDTH: u8 = 7;
@@ -325,12 +325,14 @@ impl Task {
 
     fn poll_border(&mut self, now: Instant) {
         if self.limit_next <= now {
-            self.limit_next += Duration::from_millis(20);
+            self.limit_next += Duration::from_millis(40);
             let mut brightness =
                 Matrix::fb().canvas()[BASE_Y][WIDTH as usize].load(Ordering::Relaxed);
 
-            if brightness == 0 {
+            // Let's not go down all the way to zero, thanks to gamma lut it looks very weid
+            if brightness <= 50 {
                 self.limit_inc = true;
+                brightness = 50;
             } else if brightness >= LIMIT_MAX_BRIGHTNESS {
                 self.limit_inc = false;
             }
@@ -341,11 +343,12 @@ impl Task {
                 brightness -= 1;
             }
 
-            for row in Matrix::fb().canvas()[BASE_Y..].iter().take(HEIGHT as usize) {
+            for row in Matrix::fb().canvas().iter() {
                 row[WIDTH as usize].store(brightness, Ordering::Relaxed);
+                row[(WIDTH + 1) as usize].store(brightness, Ordering::Relaxed);
             }
 
-            for field in &Matrix::fb().canvas()[BASE_Y + HEIGHT as usize][..=WIDTH as usize] {
+            for field in &Matrix::fb().canvas()[BASE_Y + HEIGHT as usize][..=(WIDTH + 1) as usize] {
                 field.store(brightness, Ordering::Relaxed);
             }
         }
