@@ -11,32 +11,48 @@ use ch32_hal::{
 };
 use embassy_time::Duration;
 
-// Gamma 2.2 LUT (8-bit output for 8-bit BAM): round(255 * (i / 255) ** 2.2).
+// Gamma 2.2 LUT (11-bit output): round(2047 * (i / 255) ** 2.2).
 #[rustfmt::skip]
-const GAMMA_LUT: [u8; 256] = [
-      0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,
-      0,   0,   0,   0,   0,   1,   1,   1,   1,   1,   1,   1,   2,   2,   2,   2,
-      2,   2,   3,   3,   3,   3,   3,   4,   4,   4,   4,   5,   5,   5,   5,   6,
-      6,   6,   7,   7,   7,   8,   8,   8,   9,   9,   9,  10,  10,  11,  11,  11,
-     12,  12,  13,  13,  14,  14,  14,  15,  15,  16,  16,  17,  17,  18,  18,  19,
-     20,  20,  21,  21,  22,  22,  23,  24,  24,  25,  25,  26,  27,  27,  28,  29,
-     29,  30,  31,  31,  32,  33,  34,  34,  35,  36,  37,  37,  38,  39,  40,  41,
-     41,  42,  43,  44,  45,  46,  47,  47,  48,  49,  50,  51,  52,  53,  54,  55,
-     56,  57,  58,  59,  60,  61,  62,  63,  64,  65,  66,  67,  68,  69,  70,  71,
-     72,  73,  75,  76,  77,  78,  79,  80,  82,  83,  84,  85,  86,  88,  89,  90,
-     91,  93,  94,  95,  96,  98,  99, 100, 102, 103, 104, 106, 107, 109, 110, 111,
-    113, 114, 116, 117, 118, 120, 121, 123, 124, 126, 127, 129, 130, 132, 133, 135,
-    137, 138, 140, 141, 143, 145, 146, 148, 150, 151, 153, 154, 156, 158, 160, 161,
-    163, 165, 166, 168, 170, 172, 174, 175, 177, 179, 181, 183, 184, 186, 188, 190,
-    192, 194, 196, 198, 200, 202, 203, 205, 207, 209, 211, 213, 215, 217, 219, 221,
-    224, 226, 228, 230, 232, 234, 236, 238, 240, 242, 245, 247, 249, 251, 253, 255,
+const GAMMA_LUT: [u16; 256] = [
+       0,    0,    0,    0,    0,    0,    1,    1,
+       1,    1,    2,    2,    2,    3,    3,    4,
+       5,    5,    6,    7,    8,    8,    9,   10,
+      11,   12,   13,   15,   16,   17,   18,   20,
+      21,   23,   24,   26,   28,   29,   31,   33,
+      35,   37,   39,   41,   43,   45,   47,   50,
+      52,   54,   57,   59,   62,   65,   67,   70,
+      73,   76,   79,   82,   85,   88,   91,   94,
+      98,  101,  105,  108,  112,  115,  119,  123,
+     127,  131,  135,  139,  143,  147,  151,  155,
+     160,  164,  169,  173,  178,  183,  187,  192,
+     197,  202,  207,  212,  217,  223,  228,  233,
+     239,  244,  250,  255,  261,  267,  273,  279,
+     285,  291,  297,  303,  309,  316,  322,  328,
+     335,  342,  348,  355,  362,  369,  376,  383,
+     390,  397,  404,  412,  419,  427,  434,  442,
+     449,  457,  465,  473,  481,  489,  497,  505,
+     513,  522,  530,  539,  547,  556,  565,  573,
+     582,  591,  600,  609,  618,  628,  637,  646,
+     656,  665,  675,  685,  694,  704,  714,  724,
+     734,  744,  755,  765,  775,  786,  796,  807,
+     817,  828,  839,  850,  861,  872,  883,  894,
+     905,  917,  928,  940,  951,  963,  975,  987,
+     998, 1010, 1022, 1035, 1047, 1059, 1071, 1084,
+    1096, 1109, 1122, 1135, 1147, 1160, 1173, 1186,
+    1199, 1213, 1226, 1239, 1253, 1266, 1280, 1294,
+    1308, 1321, 1335, 1349, 1364, 1378, 1392, 1406,
+    1421, 1435, 1450, 1465, 1479, 1494, 1509, 1524,
+    1539, 1554, 1570, 1585, 1600, 1616, 1631, 1647,
+    1663, 1678, 1694, 1710, 1726, 1743, 1759, 1775,
+    1791, 1808, 1824, 1841, 1858, 1875, 1891, 1908,
+    1925, 1943, 1960, 1977, 1994, 2012, 2029, 2047,
 ];
 
-// 510 us active + ~84 us row setup -> ~5.94 ms (~168 Hz) per 10-row frame.
+// Row setup adds overhead to the BAM on-time; frame duration scales with BASE_CYCLES.
 pub const FRAME_DURATION: Duration = Duration::from_micros(6_000);
 
 pub(super) const ROWS: usize = 10;
-pub(super) const BIT_PLANES: usize = 8;
+pub(super) const BIT_PLANES: usize = 11;
 // GPIOA.CFGLR (0), GPIOB.CFGLR (1), GPIOB.CFGHR (2).
 pub(super) const CFG_REGS: usize = 3;
 
@@ -82,8 +98,8 @@ impl Framebuffer {
         self.set_all(0);
     }
 
-    /// Gamma-corrected 8-bit brightness for electrical pixel
-    fn gamma(&self, col: usize, row: usize) -> u8 {
+    /// Gamma-corrected 11-bit brightness for electrical pixel
+    fn gamma(&self, col: usize, row: usize) -> u16 {
         let x = if col <= row { col } else { col - 1 };
         GAMMA_LUT[self.try_load(x, row).unwrap_or(0) as usize]
     }
@@ -266,12 +282,15 @@ impl Matrix {
         }
     }
 
-    pub(super) fn build_row_dma(row: usize, bufs: &mut [[u32; BIT_PLANES]; CFG_REGS]) {
+    pub(super) fn build_row_dma(
+        row: usize,
+        bufs: &mut [[u32; BIT_PLANES]; CFG_REGS],
+    ) {
         for slot in 0..CFG_REGS {
             bufs[slot].fill(BASE_CFG[slot].load(Ordering::Relaxed) | Self::all_float(slot));
         }
 
-        let enable_pin = |bufs: &mut [[u32; BIT_PLANES]; CFG_REGS], idx: usize, mask: u8| {
+        let enable_pin = |bufs: &mut [[u32; BIT_PLANES]; CFG_REGS], idx: usize, mask: u16| {
             let p = Self::LED_PINS[idx];
             for bit in 0..BIT_PLANES {
                 if mask & (1 << bit) != 0 {
@@ -281,7 +300,7 @@ impl Matrix {
             }
         };
 
-        enable_pin(bufs, row, 0xff);
+        enable_pin(bufs, row, 0x7ff);
         for col in 0..ROWS {
             if col != row {
                 let g = FB.gamma(col, row);

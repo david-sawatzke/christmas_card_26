@@ -22,8 +22,8 @@ use super::matrix::{self, BIT_PLANES, CFG_REGS, Matrix};
 // doesn't support OD outputs, so we can't use it for charlieplexing.
 // Instead we use the DMA to rewrite the CFG registers based on a timer.
 // To have highly predictable write traffic, we use binay angle momentum.
-// So have 8 writes in total, one for each bit, each twice the size as the
-// preceding one.
+// There is one CFG update per bit plane. Each plane lasts twice as long
+// as the preceding plane.
 // The Timer triggers:
 // - The 3 DMA channels for the 3 CFG registers
 // - The DMA channel to load the new timer value
@@ -39,6 +39,9 @@ static ATRLR_RELOAD: [u16; BIT_PLANES - 1] = [
     (MatrixDma::BASE_CYCLES << 5) - 1,
     (MatrixDma::BASE_CYCLES << 6) - 1,
     (MatrixDma::BASE_CYCLES << 7) - 1,
+    (MatrixDma::BASE_CYCLES << 8) - 1,
+    (MatrixDma::BASE_CYCLES << 9) - 1,
+    (MatrixDma::BASE_CYCLES << 10) - 1,
 ];
 
 pub struct MatrixDma {
@@ -46,7 +49,7 @@ pub struct MatrixDma {
     bufs: UnsafeCell<[[[u32; BIT_PLANES]; CFG_REGS]; 2]>,
     cur: AtomicUsize,
     row: AtomicUsize,
-    bit7_armed: AtomicBool,
+    last_plane_armed: AtomicBool,
 }
 
 unsafe impl Sync for MatrixDma {}
@@ -57,14 +60,14 @@ fn TIM1_UP() {
 }
 
 impl MatrixDma {
-    const BASE_CYCLES: u16 = 96; // ~510 us active + ~84 us setup/row = ~168 Hz for the whole matrix
+    const BASE_CYCLES: u16 = 32;
 
     pub const fn new() -> Self {
         Self {
             bufs: UnsafeCell::new([[[0; BIT_PLANES]; CFG_REGS]; 2]),
             cur: AtomicUsize::new(0),
             row: AtomicUsize::new(0),
-            bit7_armed: AtomicBool::new(false),
+            last_plane_armed: AtomicBool::new(false),
         }
     }
 
@@ -107,7 +110,7 @@ impl MatrixDma {
                 bufs[2].as_ptr() as u32,
             )
         };
-        self.bit7_armed.store(false, Ordering::Relaxed);
+        self.last_plane_armed.store(false, Ordering::Relaxed);
 
         pac::TIM1.atrlr().write_value(Self::BASE_CYCLES - 1);
         pac::TIM1.swevgr().write(|w| w.set_ug(true));
@@ -180,16 +183,16 @@ impl MatrixDma {
             // GPIOA.CFGLR). Immediately, CH2/CH4/CH6 write its GPIOB regs + the
             // next ATRLR reload. ISR entry takes a bit, so those writes are
             // done before we read NDTR below: CH4's NDTR reads 0 already at the
-            // UP ending plane 6, one plane before the row ends. Continuing there
+            // UP ending the penultimate plane, one plane before the row ends. Continuing there
             // there would cut the last plane short, so we wait:
             // 1. NDTR != 0 ⇒ still ongoing
-            // 2. first NDTR == 0 ⇒ end of plane 6; arm, wait one more interrupt
-            // (at the end of plane 7), then advance
+            // 2. first NDTR == 0 ⇒ end of the penultimate plane; arm, wait one more interrupt
+            // (at the end of the last plane), then advance
             if pac::DMA1.ch(3).ndtr().read().ndt() != 0 {
                 return;
             }
-            if !self.bit7_armed.load(Ordering::Relaxed) {
-                self.bit7_armed.store(true, Ordering::Relaxed);
+            if !self.last_plane_armed.load(Ordering::Relaxed) {
+                self.last_plane_armed.store(true, Ordering::Relaxed);
                 let cur = self.cur.load(Ordering::Relaxed);
                 let next_row = (self.row.load(Ordering::Relaxed) + 1) % matrix::ROWS;
                 unsafe {
