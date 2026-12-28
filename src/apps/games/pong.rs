@@ -1,20 +1,31 @@
-use core::sync::atomic::Ordering;
+use core::{
+    future::Future,
+    pin::{Pin, pin},
+    sync::atomic::Ordering,
+    task::{Context, Poll},
+};
 
-use embassy_futures::select::{Either, select};
 use embassy_time::{Duration, Instant, Timer};
+
+use super::border::Border;
 
 use crate::drivers::{
     buttons::{Button, Buttons, Event},
     matrix::{self, Framebuffer, Matrix},
 };
 
-const SCORE_BRIGHTNESS: u8 = 16;
-const END_SCORE_BRIGHTNESS: u8 = 32;
+const SCORE_BRIGHTNESS: u8 = 64;
+const END_SCORE_BRIGHTNESS: u8 = 96;
 const PADDLE_BRIGHTNESS: u8 = 32;
 const BALL_BRIGHTNESS: u8 = 96;
 
 const RESET_PAUSE_DURATION: Duration = Duration::from_millis(1500);
 const INITIAL_DURATION: Duration = Duration::from_millis(200);
+const PLAYFIELD_WIDTH: i8 = 8;
+
+const LEFT_BORDER_WIDTH: usize = Framebuffer::WIDTH - PLAYFIELD_WIDTH as usize;
+const PLAYFIELD_X_MIN: i8 = LEFT_BORDER_WIDTH as i8;
+const PLAYFIELD_X_MAX: i8 = Framebuffer::WIDTH as i8 - 1;
 
 const _: () = {
     assert!(Framebuffer::WIDTH <= i8::MAX as usize);
@@ -31,7 +42,7 @@ struct Ball {
 impl Ball {
     pub const fn with_y_dir(y_dir: i8) -> Self {
         Self {
-            x: (Framebuffer::WIDTH as i8 - 1) / 2,
+            x: PLAYFIELD_X_MIN + (PLAYFIELD_WIDTH - 1) / 2,
             y: (Framebuffer::HEIGHT as i8 - 1) / 2,
             x_dir: 0,
             y_dir,
@@ -43,7 +54,9 @@ impl Ball {
     }
 
     pub fn advance(&mut self) {
-        if self.x == 0 || self.x == Framebuffer::WIDTH as i8 - 1 {
+        if (self.x == PLAYFIELD_X_MIN && self.x_dir < 0)
+            || (self.x == PLAYFIELD_X_MAX && self.x_dir > 0)
+        {
             self.x_dir = -self.x_dir;
         }
 
@@ -64,9 +77,9 @@ struct Player<const TOP: bool> {
 impl<const TOP: bool> Player<TOP> {
     const PADDLE_LEN: i8 = 3;
     const PADDLE_OVERSHOOT: i8 = 1;
-    const PADDLE_X_MIN: i8 = -Self::PADDLE_OVERSHOOT;
-    const PADDLE_X_MAX: i8 = Framebuffer::WIDTH as i8 - Self::PADDLE_LEN + Self::PADDLE_OVERSHOOT;
-    const PADDLE_X_INITIAL: i8 = (Framebuffer::WIDTH as i8 - Self::PADDLE_LEN) / 2;
+    const PADDLE_X_MIN: i8 = PLAYFIELD_X_MIN - Self::PADDLE_OVERSHOOT;
+    const PADDLE_X_MAX: i8 = PLAYFIELD_X_MAX - Self::PADDLE_LEN + 1 + Self::PADDLE_OVERSHOOT;
+    const PADDLE_X_INITIAL: i8 = PLAYFIELD_X_MIN + (PLAYFIELD_WIDTH - Self::PADDLE_LEN) / 2;
     const PADDLE_Y: i8 = if TOP { 0 } else { Framebuffer::HEIGHT as i8 - 1 };
 
     pub const fn new() -> Self {
@@ -115,6 +128,7 @@ impl<const TOP: bool> Player<TOP> {
 
         for x in self.paddle_x..(self.paddle_x + Self::PADDLE_LEN) {
             if let Ok(x) = usize::try_from(x)
+                && x >= LEFT_BORDER_WIDTH
                 && let Some(field) = row.get(x)
             {
                 field.store(PADDLE_BRIGHTNESS, Ordering::Relaxed);
@@ -183,66 +197,146 @@ impl Game {
         self.top.misses == Self::SCORE_MAX || self.bottom.misses == Self::SCORE_MAX
     }
 
-    pub fn draw_score(&self, fb: &Framebuffer, brightness: u8) {
+    pub fn draw_score(&self, fb: &Framebuffer, brightness: u8, border: &Border) {
         fb.clear_all();
+        border.draw(fb);
         self.top.draw_score(fb, brightness);
         self.bottom.draw_score(fb, brightness);
     }
 
-    pub fn draw(&self, fb: &Framebuffer) {
-        self.draw_score(fb, SCORE_BRIGHTNESS);
+    pub fn draw(&self, fb: &Framebuffer, border: &Border) {
+        self.draw_score(fb, SCORE_BRIGHTNESS, border);
         self.top.draw_paddle(fb);
         self.bottom.draw_paddle(fb);
         self.ball.draw(fb);
     }
 }
 
-pub async fn run() {
-    let mut g = Game::new();
-    let mut next_tick = Instant::now() + RESET_PAUSE_DURATION;
-    const {
-        assert!(INITIAL_DURATION.as_ticks() <= u32::MAX as u64);
+#[derive(Clone, Copy)]
+enum TaskState {
+    Playing(Instant, u32),
+    Score(Instant),
+}
+
+struct Task {
+    game: Game,
+    border: Border,
+    state: TaskState,
+    deadline: Instant,
+    timer: Timer,
+}
+
+impl Task {
+    fn new() -> Self {
+        const {
+            assert!(INITIAL_DURATION.as_ticks() <= u32::MAX as u64);
+        }
+        let now = Instant::now();
+        let next_tick = now + RESET_PAUSE_DURATION;
+        let task = Self {
+            game: Game::new(),
+            border: Border::left([
+                (Framebuffer::HEIGHT - 2) / 2,
+                Framebuffer::HEIGHT.div_ceil(2),
+            ]),
+            state: TaskState::Playing(next_tick, INITIAL_DURATION.as_ticks() as u32),
+            deadline: next_tick,
+            timer: Timer::at(next_tick),
+        };
+        task.draw();
+        task
     }
-    let mut ticks = INITIAL_DURATION.as_ticks() as u32;
 
-    loop {
-        g.draw(Matrix::fb());
+    fn draw(&self) {
+        let fb = Matrix::fb();
+        match self.state {
+            TaskState::Playing(..) => self.game.draw(fb, &self.border),
+            TaskState::Score(_) => self.game.draw_score(fb, END_SCORE_BRIGHTNESS, &self.border),
+        }
+    }
 
-        match select(Buttons::event(), Timer::at(next_tick)).await {
-            Either::First(Event { pressed: true, button }) => match button {
-                Button::Select => g.top.move_paddle(-1),
-                Button::Start => g.top.move_paddle(1),
-                Button::L => g.bottom.move_paddle(-1),
-                Button::R => g.bottom.move_paddle(1),
-            },
-            Either::First(Event { pressed: false, button: _ }) => (),
-            Either::Second(()) => {
-                next_tick += match g.advance() {
-                    CollideResult::Missed => {
-                        if g.has_ended() {
-                            break;
+    fn poll_task(&mut self, cx: &mut Context) -> Poll<()> {
+        let event = pin!(Buttons::event());
+        if let Poll::Ready(Event {
+            pressed: true,
+            button,
+        }) = event.poll(cx)
+            && matches!(self.state, TaskState::Playing(..))
+        {
+            match button {
+                Button::Select => self.game.top.move_paddle(-1),
+                Button::Start => self.game.top.move_paddle(1),
+                Button::L => self.game.bottom.move_paddle(-1),
+                Button::R => self.game.bottom.move_paddle(1),
+            }
+            self.draw();
+        }
+
+        loop {
+            let _ = Pin::new(&mut self.border).poll(cx);
+            let mut deadline = self.border.next_instant();
+            deadline = deadline.min(match self.state {
+                TaskState::Playing(next_tick, _) => next_tick,
+                TaskState::Score(until) => until,
+            });
+
+            if self.deadline != deadline {
+                self.deadline = deadline;
+                self.timer = Timer::at(deadline);
+            }
+            if Pin::new(&mut self.timer).poll(cx).is_pending() {
+                self.border.draw(Matrix::fb());
+                return Poll::Pending;
+            }
+
+            let now = Instant::now();
+            match self.state {
+                TaskState::Playing(mut next_tick, mut ticks) => {
+                    if next_tick <= now {
+                        let result = self.game.advance();
+                        if result == CollideResult::Missed && self.game.has_ended() {
+                            self.state = TaskState::Score(now + Duration::from_secs(5));
                         } else {
-                            ticks = INITIAL_DURATION.as_ticks() as u32;
-
-                            RESET_PAUSE_DURATION
+                            next_tick += match result {
+                                CollideResult::Missed => {
+                                    ticks = INITIAL_DURATION.as_ticks() as u32;
+                                    RESET_PAUSE_DURATION
+                                }
+                                CollideResult::Hit => {
+                                    const {
+                                        assert!(
+                                            matrix::FRAME_DURATION.as_ticks() <= u32::MAX as u64
+                                        );
+                                    }
+                                    ticks = (((ticks << 5) - ticks) >> 5)
+                                        .max(matrix::FRAME_DURATION.as_ticks() as u32);
+                                    Duration::from_ticks(ticks as u64)
+                                }
+                                CollideResult::None => Duration::from_ticks(ticks as u64),
+                            };
+                            self.state = TaskState::Playing(next_tick, ticks);
                         }
+                        self.draw();
                     }
-                    CollideResult::Hit => {
-                        const {
-                            assert!(matrix::FRAME_DURATION.as_ticks() <= u32::MAX as u64);
-                        }
-                        ticks = (((ticks << 5) - ticks) >> 5)
-                            .max(matrix::FRAME_DURATION.as_ticks() as u32);
-
-                        Duration::from_ticks(ticks as u64)
+                }
+                TaskState::Score(until) => {
+                    if until <= now {
+                        return Poll::Ready(());
                     }
-                    CollideResult::None => Duration::from_ticks(ticks as u64),
                 }
             }
         }
     }
+}
 
-    g.draw_score(Matrix::fb(), END_SCORE_BRIGHTNESS);
+impl Future for Task {
+    type Output = ();
 
-    Timer::after_secs(5).await;
+    fn poll(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<()> {
+        self.get_mut().poll_task(cx)
+    }
+}
+
+pub fn run() -> impl Future<Output = ()> {
+    Task::new()
 }

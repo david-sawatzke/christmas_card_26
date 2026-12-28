@@ -7,6 +7,8 @@ use core::{
 
 use embassy_time::{Duration, Instant, Timer};
 
+use super::border::Border;
+
 use crate::drivers::{
     buttons::{Button, Buttons, Event},
     matrix::{Framebuffer, Matrix},
@@ -14,7 +16,6 @@ use crate::drivers::{
 
 const P1_BRIGHTNESS: u8 = 100;
 const P2_BRIGHTNESS: u8 = P1_BRIGHTNESS / 3;
-const LIMIT_MAX_BRIGHTNESS: u8 = 80;
 const WIN_BRIGHTNESS: u8 = 150;
 
 const WIDTH: u8 = 7;
@@ -236,8 +237,7 @@ enum TaskState {
 
 struct Task {
     state: TaskState,
-    limit_next: Instant,
-    limit_inc: bool,
+    border: Border,
     flash_next: Instant,
     deadline: Instant,
     timer: Timer,
@@ -246,10 +246,12 @@ struct Task {
 impl Task {
     fn new() -> Self {
         let now = Instant::now();
+        let state = TaskState::Game(Game::new(), None);
+        let border = Border::four_in_a_row(BASE_Y, WIDTH, HEIGHT);
+        border.draw(Matrix::fb());
         Self {
-            state: TaskState::Game(Game::new(), None),
-            limit_next: now + Duration::from_millis(20),
-            limit_inc: false,
+            state,
+            border,
             flash_next: now,
             deadline: now,
             timer: Timer::at(now),
@@ -278,7 +280,7 @@ impl Task {
         }
 
         loop {
-            let mut deadline = self.limit_next;
+            let mut deadline = self.border.next_instant();
             match &self.state {
                 TaskState::Game(_, Some(d)) => {
                     if d.next_instant < deadline {
@@ -302,7 +304,8 @@ impl Task {
             }
 
             let now = Instant::now();
-            self.poll_border(now);
+            let _ = Pin::new(&mut self.border).poll(cx);
+            self.border.draw(Matrix::fb());
 
             match &mut self.state {
                 TaskState::Game(game, drop_animation) => {
@@ -320,37 +323,6 @@ impl Task {
             }
 
             self.poll_flash(now);
-        }
-    }
-
-    fn poll_border(&mut self, now: Instant) {
-        if self.limit_next <= now {
-            self.limit_next += Duration::from_millis(40);
-            let mut brightness =
-                Matrix::fb().canvas()[BASE_Y][WIDTH as usize].load(Ordering::Relaxed);
-
-            // Let's not go down all the way to zero, thanks to gamma lut it looks very weid
-            if brightness <= 50 {
-                self.limit_inc = true;
-                brightness = 50;
-            } else if brightness >= LIMIT_MAX_BRIGHTNESS {
-                self.limit_inc = false;
-            }
-
-            if self.limit_inc {
-                brightness += 1;
-            } else {
-                brightness -= 1;
-            }
-
-            for row in Matrix::fb().canvas().iter() {
-                row[WIDTH as usize].store(brightness, Ordering::Relaxed);
-                row[(WIDTH + 1) as usize].store(brightness, Ordering::Relaxed);
-            }
-
-            for field in &Matrix::fb().canvas()[BASE_Y + HEIGHT as usize][..=(WIDTH + 1) as usize] {
-                field.store(brightness, Ordering::Relaxed);
-            }
         }
     }
 

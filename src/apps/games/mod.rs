@@ -11,6 +11,8 @@ use crate::{
 
 const HIGH_SCORE_TEXT: &[u8] = b" High Score: ";
 
+mod border;
+
 pub mod four_in_a_row;
 pub mod pong;
 pub mod snake;
