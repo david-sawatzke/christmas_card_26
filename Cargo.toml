@@ -28,6 +28,6 @@ log = "0.4.34"
 [profile.release]
 strip = false   # symbols are not flashed to the microcontroller, so don't strip them.
 lto = "fat"
-opt-level = "s" # Be careful before using z, due to the higher inlining limits it can ironicaly generate more code
+opt-level = "z" # Be careful before using z, due to the higher inlining limits it can ironicaly generate more code
 codegen-units = 1
 panic="abort"
