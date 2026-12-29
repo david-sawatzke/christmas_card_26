@@ -10,7 +10,7 @@ use embassy_time::{Duration, Instant, Timer};
 use super::border::Border;
 
 use crate::drivers::{
-    buttons::{Button, Buttons, Event},
+    buttons::{Button, Buttons},
     matrix::{Framebuffer, Matrix},
 };
 

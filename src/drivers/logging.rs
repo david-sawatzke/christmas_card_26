@@ -3,6 +3,7 @@ use core::fmt::Write as _;
 use ch32_hal as hal;
 use hal::{Peri, peripherals};
 
+#[allow(dead_code)]
 struct UsartWriter;
 
 impl core::fmt::Write for UsartWriter {
@@ -16,6 +17,7 @@ impl core::fmt::Write for UsartWriter {
     }
 }
 
+#[allow(dead_code)]
 struct UsartLogger;
 
 impl log::Log for UsartLogger {
@@ -30,6 +32,7 @@ impl log::Log for UsartLogger {
     fn flush(&self) {}
 }
 
+#[allow(dead_code)]
 pub fn init_usart(
     usart: Peri<'static, peripherals::USART1>,
     tx: Peri<'static, peripherals::PB10>,
@@ -44,6 +47,7 @@ pub fn init_usart(
     }
 }
 
+#[allow(dead_code)]
 struct SdiLogger;
 
 impl log::Log for SdiLogger {
@@ -58,6 +62,7 @@ impl log::Log for SdiLogger {
     fn flush(&self) {}
 }
 
+#[allow(dead_code)]
 pub fn init_sdi(level: log::LevelFilter) {
     static LOGGER: SdiLogger = SdiLogger;
     hal::debug::SDIPrint::enable();
@@ -66,6 +71,7 @@ pub fn init_sdi(level: log::LevelFilter) {
     }
 }
 
+#[allow(dead_code)]
 struct CdcLogger;
 
 impl log::Log for CdcLogger {
@@ -89,6 +95,7 @@ impl log::Log for CdcLogger {
 ///
 /// Requires `drivers::usb::init` (which starts the console) to have run
 /// first. Output is dropped while the host is not attached or reading.
+#[allow(dead_code)]
 pub fn init_usb(level: log::LevelFilter) {
     static LOGGER: CdcLogger = CdcLogger;
     unsafe {
