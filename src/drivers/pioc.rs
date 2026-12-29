@@ -52,37 +52,6 @@ pub const MAILBOX_DATA1_REG: usize = 19;
 pub const MAILBOX_DATA2_REG: usize = 20;
 pub const MAILBOX_DATA3_REG: usize = 21;
 
-/// Telemetry & FLL diagnostic register indices in `DATA_REG` array
-pub const DIAG_PAUSE_W_REG: usize = 15;
-pub const DIAG_BIT_FRAC_REG: usize = 26;
-pub const DIAG_BIT_INT_REG: usize = 27;
-pub const DIAG_BOOT_CNT_REG: usize = 28;
-pub const DIAG_TX_CNT_REG: usize = 29;
-pub const DIAG_RX_DONE_REG: usize = 30;
-pub const DIAG_LAST_CMD_REG: usize = 31;
-
-/// Snapshot of PIOC diagnostic counters and 1X-Timer0 FLL state.
-#[derive(Debug, Clone, Copy)]
-pub struct PiocStats {
-    pub boot_cnt: u8,
-    pub rx_done_cnt: u8,
-    pub tx_cnt: u8,
-    pub last_cmd: u8,
-    pub sys_cfg: u8,
-    pub fll_coarse_locked: bool,
-    pub fll_fine_locked: bool,
-    pub bit_int: u8,
-    pub bit_frac: u8,
-    pub pause_w: u8,
-}
-
-impl PiocStats {
-    /// Fractional part of `436 + bit_int + bit_frac/256` rounded to thousandths (`0..=996`).
-    pub const fn bit_period_milli(&self) -> u32 {
-        ((self.bit_frac as u32) * 1000 + 128) >> 8
-    }
-}
-
 /// Embedded PIOC NFC firmware binary (built from `nfc.asm`)
 pub const NFC_FIRMWARE: &[u8] = include_bytes!("../../pioc/nfc.bin");
 
@@ -272,35 +241,5 @@ impl Pioc {
             self.periph.data_reg(MAILBOX_DATA3_REG).read(),
         ];
         (block, data)
-    }
-
-    /// Read PIOC diagnostic counters and current 1X-Timer0 FLL state.
-    pub fn read_stats(&self) -> PiocStats {
-        let tmr0_ctrl = self.periph.tmr0_ctrl().read().0;
-        PiocStats {
-            boot_cnt: self.periph.data_reg(DIAG_BOOT_CNT_REG).read(),
-            rx_done_cnt: self.periph.data_reg(DIAG_RX_DONE_REG).read(),
-            tx_cnt: self.periph.data_reg(DIAG_TX_CNT_REG).read(),
-            last_cmd: self.periph.data_reg(DIAG_LAST_CMD_REG).read(),
-            sys_cfg: self.periph.sys_cfg().read().0,
-            fll_coarse_locked: ((tmr0_ctrl >> 4) & 1) != 0,
-            fll_fine_locked: ((tmr0_ctrl >> 5) & 1) != 0,
-            bit_int: self.periph.data_reg(DIAG_BIT_INT_REG).read(),
-            bit_frac: self.periph.data_reg(DIAG_BIT_FRAC_REG).read(),
-            pause_w: self.periph.data_reg(DIAG_PAUSE_W_REG).read(),
-        }
-    }
-
-    /// Read a 4-byte block directly from the NFC tag storage area in PIOC SRAM.
-    pub fn read_tag_block(&mut self, block: u8, dest: &mut [u8; 4]) {
-        let offset = (block as usize) * 4;
-        if offset + 4 > NFC_TAG_STORAGE_SIZE {
-            return;
-        }
-
-        self.with_sram(|sram| {
-            let src = NFC_TAG_STORAGE_OFFSET + offset;
-            dest.copy_from_slice(&sram[src..src + 4]);
-        });
     }
 }
