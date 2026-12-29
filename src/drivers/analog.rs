@@ -31,7 +31,6 @@ const TOUCH_CH: [u8; 4] = [8, 5, 9, 6];
 const TOUCH_NOMINAL_BASE: [u16; 4] = [658, 630, 600, 630];
 
 // TKEY timings in ADC clock cycles
-// TODO tune on HW
 const TOUCH_CHARGE: SampleTime = SampleTime::CYCLES11;
 const TOUCH_CHARGE_OFFSET: u8 = 0x10;
 const TOUCH_DISCHARGE: u8 = 0x08;
@@ -149,7 +148,7 @@ struct IsenseFilter {
 }
 
 impl IsenseFilter {
-    /// Steady-state IIR shif
+    /// Steady-state IIR shift
     const SHIFT: u32 = 8;
     /// Step-response IIR shift
     const FAST_SHIFT: u32 = 3;
