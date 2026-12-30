@@ -265,14 +265,14 @@ impl Task {
                 TaskState::Game(game, drop_animation) => {
                     if drop_animation.is_none() && event.pressed {
                         match event.button {
-                            Button::Start | Button::Select => *drop_animation = Some(game.drop()),
+                            Button::Enter | Button::Menu => *drop_animation = Some(game.drop()),
                             Button::L => game.move_left(),
                             Button::R => game.move_right(),
                         }
                     }
                 }
                 TaskState::Score(_) => {
-                    if event.pressed && matches!(event.button, Button::Start | Button::Select) {
+                    if event.pressed && matches!(event.button, Button::Enter | Button::Menu) {
                         return Poll::Ready(());
                     }
                 }

@@ -30,8 +30,8 @@ static BTN_EVENT_SIGNAL: AtomicU8 = AtomicU8::new(0);
 #[derive(Debug, Eq, PartialEq, Clone, Copy)]
 #[repr(usize)]
 pub enum Button {
-    Start = 3,
-    Select = 0,
+    Enter = 3,
+    Menu = 0,
     L = 2,
     R = 1,
 }
@@ -41,10 +41,10 @@ impl TryFrom<usize> for Button {
 
     fn try_from(value: usize) -> Result<Self, Self::Error> {
         match value {
-            0 => Ok(Self::Select),
+            0 => Ok(Self::Menu),
             1 => Ok(Self::R),
             2 => Ok(Self::L),
-            3 => Ok(Self::Start),
+            3 => Ok(Self::Enter),
             _ => Err(()),
         }
     }

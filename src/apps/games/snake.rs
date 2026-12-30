@@ -292,11 +292,11 @@ pub async fn run() {
                 pressed: true,
                 button,
             }) => match button {
-                Button::Start => {
+                Button::Enter => {
                     clock.reset();
                     paused ^= true;
                 }
-                Button::Select => {
+                Button::Menu => {
                     if paused {
                         break GameResult {
                             has_won: false,

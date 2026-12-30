@@ -54,7 +54,7 @@ async fn wait_for_start_or_select() {
     while !matches!(
         Buttons::event().await,
         Event {
-            button: Button::Start | Button::Select,
+            button: Button::Enter | Button::Menu,
             pressed: true
         }
     ) {}

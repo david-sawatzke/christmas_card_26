@@ -264,8 +264,8 @@ impl Task {
             && matches!(self.state, TaskState::Playing(..))
         {
             match button {
-                Button::Select => self.game.top.move_paddle(-1),
-                Button::Start => self.game.top.move_paddle(1),
+                Button::Menu => self.game.top.move_paddle(-1),
+                Button::Enter => self.game.top.move_paddle(1),
                 Button::L => self.game.bottom.move_paddle(-1),
                 Button::R => self.game.bottom.move_paddle(1),
             }

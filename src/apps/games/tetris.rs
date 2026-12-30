@@ -185,10 +185,10 @@ impl<'a> Tetris<'a> {
             Button::R => {
                 p.x = p.x.wrapping_add(1);
             }
-            Button::Select => {
+            Button::Menu => {
                 p.rotate(true);
             }
-            Button::Start => {
+            Button::Enter => {
                 p.rotate(false);
             }
         }

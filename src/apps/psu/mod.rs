@@ -270,10 +270,10 @@ pub async fn run(filt_ws2812: &mut FilteredWs2812<'_>) {
         state.blink_a = false;
 
         match button {
-            Button::Select => {
+            Button::Menu => {
                 break;
             }
-            Button::Start => {
+            Button::Enter => {
                 state.page = state.page.next();
                 state.draw(&caps, false, false);
             }

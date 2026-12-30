@@ -37,8 +37,8 @@ async fn reactive_leds(filt_ws2812: &mut FilteredWs2812<'_>) -> ! {
 
         for (idx, btn) in [
             (0, Button::R),
-            (2, Button::Start),
-            (3, Button::Select),
+            (2, Button::Enter),
+            (3, Button::Menu),
             (5, Button::L),
         ] {
             let led = &mut leds[idx];
@@ -86,8 +86,8 @@ pub async fn run(filt_ws2812: &mut FilteredWs2812<'_>) {
                 .await
                 {
                     match button {
-                        Button::Start => return Some(entry),
-                        Button::Select => return None,
+                        Button::Enter => return Some(entry),
+                        Button::Menu => return None,
                         Button::L => idx = (idx + ENTRIES.len() - 1) % ENTRIES.len(),
                         Button::R => idx = (idx + 1) % ENTRIES.len(),
                     }

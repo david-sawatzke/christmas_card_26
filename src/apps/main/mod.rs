@@ -25,9 +25,12 @@ pub async fn run(filt_ws2812: &mut FilteredWs2812<'_>) {
 
             loop {
                 match select(Buttons::event(), clock.next()).await {
-                    Either::First(Event { pressed: true, button }) => match button {
-                        Button::Start => break,
-                        Button::Select => {
+                    Either::First(Event {
+                        pressed: true,
+                        button,
+                    }) => match button {
+                        Button::Menu => break,
+                        Button::Enter => {
                             clock.reset();
                             auto = true;
                         }
@@ -39,8 +42,11 @@ pub async fn run(filt_ws2812: &mut FilteredWs2812<'_>) {
                             matrix_next_event.trigger();
                             auto = false;
                         }
-                    }
-                    Either::First(Event { pressed: false, button: _ }) => (),
+                    },
+                    Either::First(Event {
+                        pressed: false,
+                        button: _,
+                    }) => (),
                     Either::Second(()) => {
                         if auto {
                             ws2812_next_event.trigger();
@@ -52,5 +58,6 @@ pub async fn run(filt_ws2812: &mut FilteredWs2812<'_>) {
         },
         matrix::run(&matrix_next_event),
         ws2812::run(filt_ws2812, &ws2812_next_event),
-    ).await;
+    )
+    .await;
 }
