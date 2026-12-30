@@ -49,7 +49,7 @@ const GAMMA_LUT: [u16; 256] = [
 ];
 
 // Row setup adds overhead to the BAM on-time; frame duration scales with BASE_CYCLES.
-pub const FRAME_DURATION: Duration = Duration::from_micros(6_000);
+pub const FRAME_DURATION: Duration = Duration::from_micros(24_000);
 
 pub(super) const ROWS: usize = 10;
 pub(super) const BIT_PLANES: usize = 11;
@@ -282,10 +282,7 @@ impl Matrix {
         }
     }
 
-    pub(super) fn build_row_dma(
-        row: usize,
-        bufs: &mut [[u32; BIT_PLANES]; CFG_REGS],
-    ) {
+    pub(super) fn build_row_dma(row: usize, bufs: &mut [[u32; BIT_PLANES]; CFG_REGS]) {
         for slot in 0..CFG_REGS {
             bufs[slot].fill(BASE_CFG[slot].load(Ordering::Relaxed) | Self::all_float(slot));
         }
