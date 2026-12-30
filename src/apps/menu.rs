@@ -72,7 +72,7 @@ pub async fn run(filt_ws2812: &mut FilteredWs2812<'_>) {
                 let entry = ENTRIES[idx];
                 let label = match entry {
                     Entry::Game(game) => game.to_str(),
-                    Entry::Psu => b" PSU",
+                    Entry::Psu => b"PSU ",
                 };
                 let mut clock = Ticker::every(TEXT_DURATION);
 

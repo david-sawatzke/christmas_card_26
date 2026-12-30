@@ -71,10 +71,10 @@ pub enum Game {
 impl Game {
     pub const fn to_str(self) -> &'static [u8] {
         match self {
-            Self::Tetris => b" Tetris",
-            Self::Snake => b" Snake",
-            Self::Pong => b" Pong",
-            Self::FourInARow => b" FourInARow",
+            Self::Tetris => b"Tetris ",
+            Self::Snake => b"Snake ",
+            Self::Pong => b"Pong ",
+            Self::FourInARow => b"FourInARow ",
         }
     }
 
