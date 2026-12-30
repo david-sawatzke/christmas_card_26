@@ -13,7 +13,7 @@ use crate::{
         matrix::{Framebuffer, Matrix},
         nfc,
         power::{
-            self, POWER,
+            self,
             usbpd::{self, Pdo, USBPD},
         },
     },
@@ -67,7 +67,7 @@ impl Psu {
     fn new() -> Self {
         Self {
             page: Page::SetV,
-            mv: power::MV_MIN,
+            mv: 5000, // start at 5V
             ma: usbpd::DEFAULT_MA,
             blink_v: false,
             blink_a: false,
@@ -75,12 +75,7 @@ impl Psu {
     }
 
     fn active_pdo(&self, caps: &[Pdo], mv: u16) -> Option<Pdo> {
-        let sticky = if mv == self.mv {
-            USBPD.active_pos()
-        } else {
-            None
-        };
-        usbpd::select_pdo(caps, mv, sticky)
+        usbpd::select_pdo(caps, mv)
     }
 
     // Zero means no source covers `mv`.
@@ -148,7 +143,7 @@ impl Psu {
             return true;
         }
 
-        let target = if usbpd::select_pdo(caps, next, None).is_some_and(|p| p.pps) {
+        let target = if usbpd::select_pdo(caps, next).is_some_and(|p| p.pps) {
             next
         } else {
             let mut edge = None;
@@ -242,7 +237,6 @@ pub async fn run(filt_ws2812: &mut FilteredWs2812<'_>) {
     eyes::set_owned(true);
     // Blank the strip while PSU mode runs to avoid LDO overheating.
     filt_ws2812.clear().await;
-    POWER.enable();
     nfc::clear_written();
 
     let caps = USBPD.caps();
@@ -276,19 +270,12 @@ pub async fn run(filt_ws2812: &mut FilteredWs2812<'_>) {
         state.blink_a = false;
 
         match button {
-            // The high-side switch is bypassed in hardware, so output is always on.
-            Button::Start => {}
             Button::Select => {
-                // Quick taps switch page with no dimming; holding past EXIT_DIM_DELAY dims to exit.
-                state.draw(&caps, false, false);
-                if select(dim_to_exit(), wait_release(Button::Select))
-                    .await
-                    .is_first()
-                {
-                    break;
-                }
-
+                break;
+            }
+            Button::Start => {
                 state.page = state.page.next();
+                state.draw(&caps, false, false);
             }
             button @ (Button::L | Button::R) => {
                 let up = button == Button::R;
@@ -318,8 +305,7 @@ pub async fn run(filt_ws2812: &mut FilteredWs2812<'_>) {
         }
     }
 
-    // Drop output and return VBUS to 5 V before unblanking full-brightness LEDs.
-    POWER.disable();
+    // Return VBUS to 5 V before unblanking full-brightness LEDs.
     USBPD.request_safe_5v();
     let _ = select(
         async {
@@ -351,30 +337,6 @@ async fn show_splash() {
 
         if select(Timer::after_secs(2), next_press()).await.is_second() {
             break;
-        }
-    }
-}
-
-const EXIT_DIM_DELAY: Duration = Duration::from_millis(250);
-
-async fn dim_to_exit() {
-    const EXIT_STEPS: u8 = 10; // 500 ms at REFRESH
-    const DIM_STEP: u8 = 255 / EXIT_STEPS + 1; // reach black on the last step
-
-    Timer::after(EXIT_DIM_DELAY).await;
-    for _ in 0..EXIT_STEPS {
-        Timer::after(REFRESH).await;
-
-        for row in Matrix::fb().canvas() {
-            for pixel in row {
-                let value = pixel.load(Ordering::Relaxed);
-                pixel.store(value.saturating_sub(DIM_STEP), Ordering::Relaxed);
-            }
-        }
-
-        for eye in [Matrix::eye_left(), Matrix::eye_right()] {
-            let value = eye.load(Ordering::Relaxed);
-            eye.store(value.saturating_sub(DIM_STEP), Ordering::Relaxed);
         }
     }
 }

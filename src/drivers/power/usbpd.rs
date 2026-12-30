@@ -1,4 +1,4 @@
-use crate::drivers::power::{self, POWER};
+use crate::drivers::power;
 use crate::util::itoa::utoa10;
 use crate::util::sync::Event as SyncEvent;
 use ch32_hal as hal;
@@ -49,15 +49,7 @@ impl Deref for Caps {
     }
 }
 
-pub fn select_pdo(caps: &[Pdo], mv: u16, sticky: Option<u8>) -> Option<Pdo> {
-    if let Some(pos) = sticky
-        && let Some(p) = caps.iter().copied().find(|p| p.pps && p.pos == pos)
-        && p.lo <= mv
-        && mv <= p.hi
-    {
-        return Some(p);
-    }
-
+pub fn select_pdo(caps: &[Pdo], mv: u16) -> Option<Pdo> {
     let mut best: Option<Pdo> = None;
     for &p in caps {
         if p.lo <= mv && mv <= p.hi {
@@ -161,10 +153,6 @@ impl Usbpd {
 
     pub fn request_safe_5v(&self) {
         self.set_target(Target::Safe5V);
-    }
-
-    pub fn active_pos(&self) -> Option<u8> {
-        self.state.0.borrow().contract.map(|c| c.pos)
     }
 
     pub fn settled(&self) -> bool {
@@ -282,7 +270,6 @@ impl Usbpd {
             s.inflight = None;
         }
         self.set_status(Status::Legacy5V);
-        POWER.disable();
     }
 }
 
@@ -345,7 +332,7 @@ fn build_rdo(pdo: Pdo, mv: u16, ma: u16) -> request::PowerSource {
     }
 }
 
-fn build_request(want: Target, caps: &[Pdo], sticky: Option<u8>) -> Option<request::PowerSource> {
+fn build_request(want: Target, caps: &[Pdo]) -> Option<request::PowerSource> {
     let (pdo, mv, ma) = match want {
         Target::Safe5V => {
             let p = caps
@@ -354,7 +341,7 @@ fn build_request(want: Target, caps: &[Pdo], sticky: Option<u8>) -> Option<reque
                 .find(|p| !p.pps && p.lo == power::MV_MIN)?;
             (p, p.lo, p.ma)
         }
-        Target::Psu { mv, ma } => (select_pdo(caps, mv, sticky)?, mv, ma),
+        Target::Psu { mv, ma } => (select_pdo(caps, mv)?, mv, ma),
     };
     Some(build_rdo(pdo, mv, ma))
 }
@@ -850,7 +837,6 @@ struct Device<'a>(&'a Usbpd);
 impl DevicePolicyManager for Device<'_> {
     async fn request(&mut self, source_capabilities: &SourceCapabilities) -> request::PowerSource {
         // New capabilities may replace the live contract.
-        POWER.disable();
         let caps = parse_caps(source_capabilities);
 
         let target = {
@@ -862,9 +848,9 @@ impl DevicePolicyManager for Device<'_> {
         self.0.set_status(Status::Ready(caps));
         self.0.target_changed.clear();
 
-        let (want, req) = if let Some(req) = build_request(target, &caps, None) {
+        let (want, req) = if let Some(req) = build_request(target, &caps) {
             (target, req)
-        } else if let Some(req) = build_request(Target::Safe5V, &caps, None) {
+        } else if let Some(req) = build_request(Target::Safe5V, &caps) {
             (Target::Safe5V, req)
         } else {
             // vSafe5V is mandatory; fall back safely if a source is out of spec.
@@ -878,13 +864,8 @@ impl DevicePolicyManager for Device<'_> {
     async fn get_event(&mut self, _source_capabilities: &SourceCapabilities) -> Event {
         self.0.target_changed.wait().await;
         let mut s = self.0.state.0.borrow_mut();
-        let sticky = if POWER.is_enabled() {
-            s.contract.map(|c| c.pos)
-        } else {
-            None
-        };
         let target = s.target;
-        match build_request(target, s.caps(), sticky) {
+        match build_request(target, s.caps()) {
             Some(req) => {
                 s.inflight = Some(target);
                 Event::RequestPower(req)
@@ -907,6 +888,5 @@ impl DevicePolicyManager for Device<'_> {
             s.contract = None;
             s.inflight = None;
         }
-        POWER.disable();
     }
 }

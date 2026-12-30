@@ -9,7 +9,7 @@ mod util;
 use crate::apps::{eyes, main, menu};
 use crate::util::ws2812::FilteredWs2812;
 use ch32_hal as hal;
-use drivers::{logging, matrix, nfc, pioc::Pioc, power, power::usbpd};
+use drivers::{logging, matrix, nfc, pioc::Pioc, power::usbpd};
 use embassy_futures::{block_on, join};
 use embassy_time::Timer;
 use hal::interrupt::InterruptExt;
@@ -26,9 +26,6 @@ fn main() -> ! {
     let mut cfg = hal::Config::default();
     cfg.rcc = hal::rcc::Config::SYSCLK_FREQ_48MHZ_HSI;
     let p = hal::init(cfg);
-
-    // Keeps the output off, until enabled
-    power::POWER.init(p.PB4);
 
     // Debug logging backend — uncomment at most one (or comment all out to disable):
     // logging::init_usart(p.USART1, p.PB10, log::LevelFilter::Info);
