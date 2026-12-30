@@ -17,15 +17,16 @@ use crate::{
             usbpd::{self, Pdo, USBPD},
         },
     },
+    util::text::TEXT_BRIGHTNESS,
     util::ws2812::FilteredWs2812,
 };
 
 const STEP: u16 = 100;
 
-const BRIGHT: u8 = 180;
-const MID: u8 = 80;
-const DIM: u8 = 40;
-const HINT: u8 = 25;
+const BRIGHT: u8 = TEXT_BRIGHTNESS;
+const MID: u8 = TEXT_BRIGHTNESS / 2;
+const DIM: u8 = TEXT_BRIGHTNESS / 4;
+const HINT: u8 = TEXT_BRIGHTNESS / 8;
 
 // Shorter than the touch filter's ~64 ms edge, so presses cannot fall between awaits.
 const REFRESH: Duration = Duration::from_millis(50);
