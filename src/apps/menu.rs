@@ -87,9 +87,9 @@ pub async fn run(filt_ws2812: &mut FilteredWs2812<'_>) {
                 {
                     match button {
                         Button::Start => return Some(entry),
-                        Button::Select => idx = (idx + 1) % ENTRIES.len(),
-                        Button::L => return None,
-                        Button::R => idx = (idx + ENTRIES.len() - 1) % ENTRIES.len(),
+                        Button::Select => return None,
+                        Button::L => idx = (idx + ENTRIES.len() - 1) % ENTRIES.len(),
+                        Button::R => idx = (idx + 1) % ENTRIES.len(),
                     }
                 }
             }
